@@ -1,0 +1,74 @@
+# Milling Calculators
+
+A milling calculator that runs entirely in the browser: speeds and feeds, material removal rate, power, and finishing cusp height. It's a single HTML file with no dependencies, build step or network access.
+
+## Use it
+
+Open `index.html` in any modern browser. Values update as you type. The **Inch / Metric** switch at the top converts the values already entered.
+
+## Speeds & feeds
+
+Inputs: cutter profile, cutter diameter, effective teeth, axial depth and radial width of cut, plus either surface speed and chip load, or spindle speed and feed rate.
+
+Results: spindle speed, feed rate, material removal rate, net cutting power and estimated motor power. When solving from spindle speed and feed, it also shows the resulting surface speed and chip load.
+
+| Quantity | Formula |
+|---|---|
+| Spindle speed | `RPM = surface speed ÷ (π × Deff)`, in matching units |
+| Feed rate | `RPM × effective teeth × chip load` |
+| Material removal rate | `axial depth × radial width × feed` |
+| Net cutting power | `MRR (in³/min) × unit horsepower`, shown in kW in metric mode |
+| Motor power | `net power ÷ drive efficiency` |
+
+**Effective diameter.** A ball-nose or corner-radius tool cutting shallower than its corner radius `r` cuts at a smaller diameter:
+
+```
+Deff = D − 2r + 2·√(aₚ·(2r − aₚ))
+```
+
+You can also enter a custom effective diameter directly.
+
+**Unit horsepower** is always entered in hp per in³/min. The built-in table has starting values:
+
+| Material | Source basis | hp/(in³/min) |
+|---|---|---|
+| A36 mild steel | Handbook · carbon steel, 85–200 HB | 1.10 |
+| 6061 aluminum | Handbook · aluminum alloys | 0.32 |
+| 65-45-12 ductile iron | TMX · ductile iron | 0.80 |
+| Gray cast iron | TMX · cast iron below 200 HB | 0.67 |
+| 304 / 316 stainless | Handbook · stainless, 135–275 HB | 1.40 |
+| Steel, 35–40 HRC | Handbook · carbon, alloy, and tool steels | 1.50 |
+| Brass | TMX · general brass | 0.33 |
+
+These are milling averages. Handbook values assume sharp tools. Tool geometry, chip load, hardness and wear all change real power.
+
+MRR assumes a rectangular cut section, so profile cuts, variable engagement and chip thinning will change the estimate.
+
+## Cusp height
+
+Inputs: ball-nose or corner-radius tool, diameter, corner radius, and the surface slope across the passes. Spacing can be given as XY stepover, Z stepdown, or distance along the surface.
+
+It works in two directions:
+- **Cusp height from spacing.** The cusp is measured perpendicular to the surface.
+- **Spacing from target cusp.** A target of zero returns the widest spacing that leaves no theoretical cusp, which is the flat band `D − 2r` for a corner-radius tool on a flat floor.
+
+On a flat floor, a ball nose of radius `r` at spacing `s` leaves:
+
+```
+h = r − √(r² − (s/2)²)
+```
+
+On a slope, each pass is placed tangent to the surface and the neighbouring tool outlines are intersected exactly, so no sampling error is involved. Spacing along the slope projects to XY by cos θ and to Z by sin θ. A to-scale plot shows the cut profile, the target surface and the spacing.
+
+**Limits:** the cutter axis is vertical, the surface is locally flat, the passes are straight and parallel, and the slope is below 90°. Cusps taller than the corner radius are flagged. Tool tilt, surface curvature, runout and feed marks are not modelled.
+
+## Sources
+
+- [Machining Data Handbook, via Cutting Tool Engineering](https://ctemag.com/articles/new-mill/)
+- [TMX Cutting Tools milling catalog](https://kar.ca/pdf/catalog/en/2015_TMXCTCatalogIndexableRound_LoRes.pdf#page=71)
+- [Sandvik Coromant milling formulas](https://www.sandvik.coromant.com/en-gb/knowledge/machining-formulas-definitions/milling-formulas-definitions)
+- [HKUST cusp height and stepover geometry](https://mdmf.hkust.edu.hk/sites/default/files/2021-10/Machining%20Technology%20Seminar.pdf#page=11)
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Milling Calculators</title>
+<style>
+  :root {
+    --bg: #f3f5f9;
+    --card: #ffffff;
+    --ink: #0f1b33;
+    --muted: #5b6678;
+    --line: #dde3ec;
+    --field: #f7f9fc;
+    --accent: #1d4ed8;
+    --accent-soft: #eaf1ff;
+    --dark: #0f1a2e;
+    --dark-2: #16233b;
+    --dark-line: #2a3a56;
+    --mint: #6ee7c8;
+    --dark-muted: #9fb0c8;
+    --warn: #f5b971;
+    --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: 1.45; }
+
+  header.top {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255,255,255,.92); backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--line);
+  }
+  .top-inner { max-width: 1100px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 24px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; }
+  .logo { width: 28px; height: 28px; border-radius: 7px; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 800; font-style: italic; font-size: 13px; letter-spacing: -1px; }
+  nav { flex: 1; display: flex; justify-content: center; gap: 22px; }
+  nav a { color: #334155; text-decoration: none; font-weight: 600; font-size: 13px; }
+  nav a:hover { color: var(--accent); }
+  .units { display: flex; border: 1px solid var(--line); border-radius: 9px; padding: 3px; background: #f8fafc; }
+  .units button { border: 0; background: transparent; font: inherit; font-weight: 600; font-size: 13px; color: #334155; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+  .units button.on { background: var(--accent); color: #fff; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 36px 24px 24px; }
+  .hero h1 { font-size: clamp(34px, 6vw, 48px); letter-spacing: -1.5px; margin: 0 0 8px; line-height: 1.05; }
+  .hero p { color: var(--muted); margin: 0; font-size: 15px; }
+  .hero { padding-bottom: 28px; border-bottom: 1px solid var(--line); margin-bottom: 30px; }
+
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 14px; scroll-margin-top: 80px; }
+  .sec-head h2 { font-size: 24px; margin: 0; letter-spacing: -.5px; }
+  .tag { font-family: var(--mono); font-size: 11px; letter-spacing: 1px; color: #64748b; text-transform: uppercase; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: stretch; }
+  @media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } nav { display: none; } }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .card-head h3 { margin: 0; font-size: 15px; }
+  .reset { border: 1px solid var(--line); background: #fff; border-radius: 7px; font: inherit; font-size: 12px; font-weight: 600; padding: 5px 10px; cursor: pointer; color: var(--ink); }
+  .reset:hover { border-color: var(--accent); color: var(--accent); }
+
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+  .field label { display: block; font-weight: 600; font-size: 12.5px; margin-bottom: 5px; }
+  .box { position: relative; display: flex; align-items: center; background: var(--field); border: 1px solid var(--line); border-radius: 7px; }
+  .box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(29,78,216,.12); }
+  .box input, .box select { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; padding: 8px 10px; color: var(--ink); outline: none; }
+  .box input { font-family: var(--mono); font-size: 13px; }
+  .box select { font-weight: 600; font-size: 13px; cursor: pointer; }
+  .box .u { font-size: 11px; color: #64748b; padding-right: 9px; white-space: nowrap; }
+  .box input.bad { color: #b91c1c; }
+  input[type=number]::-webkit-inner-spin-button { opacity: .4; }
+  .hidden { display: none !important; }
+
+  details.sub { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+  details summary { cursor: pointer; font-weight: 700; font-size: 13px; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸"; display: inline-block; width: 14px; transition: transform .15s; }
+  details[open] > summary::before { transform: rotate(90deg); }
+  details .body { padding-top: 10px; }
+  .note { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+  .hint { background: var(--accent-soft); border: 1px solid #cfdcf7; border-radius: 8px; padding: 10px 12px; color: #334155; font-size: 12.5px; margin-top: 14px; }
+
+  table.mat { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  table.mat th { text-align: left; font-weight: 600; color: #475569; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  table.mat th:last-child, table.mat td:last-child { text-align: right; }
+  table.mat td { padding: 7px 4px; border-bottom: 1px solid #edf1f6; vertical-align: middle; color: #475569; }
+  table.mat td:first-child { font-weight: 700; color: var(--ink); }
+  .mv { font-family: var(--mono); font-size: 12px; border: 1px solid #cfdcf7; background: var(--accent-soft); color: var(--accent); border-radius: 5px; padding: 3px 7px; cursor: pointer; }
+  .mv:hover, .mv.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .src a, .wide a { color: var(--accent); font-size: 12px; }
+  .src { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+
+  .result { background: var(--dark); color: #e2e8f0; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; }
+  .result h3 { margin: 0 0 16px; font-size: 15px; color: #fff; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--dark-line); border-radius: 9px; overflow: hidden; background: var(--dark-2); }
+  .tile { padding: 14px 12px; border-right: 1px solid var(--dark-line); border-bottom: 1px solid var(--dark-line); }
+  .tile:nth-child(2n) { border-right: 0; }
+  .tile:nth-last-child(-n+2) { border-bottom: 0; }
+  .tile .k { font-size: 12px; color: var(--dark-muted); }
+  .tile .v { font-family: var(--mono); color: var(--mint); font-size: 24px; font-weight: 600; margin-top: 2px; }
+  .tile .v small, .big small { font-family: var(--sans); font-size: 11px; color: var(--dark-muted); font-weight: 400; margin-left: 3px; }
+  .rows { margin-top: 10px; }
+  .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--dark-line); font-size: 12px; color: var(--dark-muted); }
+  .row b { font-family: var(--mono); color: #fff; font-weight: 600; }
+  .row b small { color: var(--dark-muted); font-weight: 400; }
+  .rnote { color: var(--dark-muted); font-size: 12px; margin-top: 10px; }
+  .err { background: rgba(245,185,113,.1); border: 1px solid rgba(245,185,113,.4); color: var(--warn); border-radius: 8px; padding: 9px 11px; font-size: 12.5px; margin-top: 10px; }
+
+  .big-k { font-size: 12px; color: var(--dark-muted); }
+  .big { font-family: var(--mono); color: var(--mint); font-size: 34px; font-weight: 600; line-height: 1.15; }
+  .big-sub { font-size: 12px; color: var(--dark-muted); margin-bottom: 14px; }
+  .plot { border: 1px solid var(--dark-line); border-radius: 9px; background: var(--dark-2); position: relative; }
+  canvas { display: block; width: 100%; height: 220px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--dark-muted); padding: 0 10px 8px; }
+  .legend i { display: inline-block; width: 12px; height: 2px; vertical-align: middle; margin-right: 4px; }
+  .legend .grow { flex: 1; }
+  .proj { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 10px; }
+  .proj div { padding: 4px 8px; font-size: 12px; color: var(--dark-muted); }
+  .proj b { display: block; font-family: var(--mono); color: #fff; }
+
+  .wide { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-top: 10px; }
+  .wide p { color: var(--muted); font-size: 13px; margin: 8px 0; max-width: 820px; }
+  .formula { font-family: var(--mono); font-size: 12.5px; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; display: block; margin: 8px 0; white-space: pre-wrap; }
+
+  section { margin-bottom: 44px; }
+  footer { max-width: 1100px; margin: 0 auto; padding: 18px 24px 30px; display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="#top"><span class="logo">///</span>Milling Calculators</a>
+    <nav><a href="#speeds">Speeds &amp; feeds</a><a href="#cusp">Cusp height</a></nav>
+    <div class="units" role="group" aria-label="Units">
+      <button id="u-in" class="on" type="button">Inch</button>
+      <button id="u-mm" type="button">Metric</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <h1>Milling Calculators</h1>
+    <p>Roughing parameters from cutter and material, and finishing pass spacing from cusp height.</p>
+  </div>
+
+  <!-- ===================== SPEEDS & FEEDS ===================== -->
+  <section>
+    <div class="sec-head" id="speeds"><h2>Speeds &amp; feeds</h2><span class="tag">RPM · Feed · MRR · Power</span></div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h3>Cutting inputs</h3><button class="reset" id="cut-reset" type="button">Reset</button></div>
+        <div class="fields">
+          <div class="field"><label for="cut-tool">Cutter profile</label>
+            <div class="box"><select id="cut-tool">
+              <option value="nominal">Nominal diameter</option>
+              <option value="ball">Ball nose</option>
+              <option value="corner">Corner radius</option>
+              <option value="manual">Custom effective diameter</option>
+            </select></div></div>
+          <div class="field" id="f-cut-diameter"><label for="cut-diameter">Cutter diameter</label>
+            <div class="box"><input id="cut-diameter" type="number" min="0" step="any"><span class="u" data-u="len"></span></div></div>
+          <div class="field hidden" id="f-cut-radius"><label for="cut-radius">Corner radius</label>
+            <div class="box"><input id="cut-radius" type="number" min="0" step="any"><span class="u" data-u="len"></span></div></div>
+          <div class="field hidden" id="f-effective"><label for="effective">Effective diameter</label>
+            <div class="box"><input id="effective" type="number" min="0" step="any"><span class="u" data-u="len"></span></div></div>
+          <div class="field"><label for="cut-mode">Solve from</label>
+            <div class="box"><select id="cut-mode">
+              <option value="forward">Surface speed &amp; chip load</option>
+              <option value="reverse">Spindle speed &amp; feed rate</option>
+            </select></div></div>
+          <div class="field"><label for="teeth">Effective teeth</label>
+            <div class="box"><input id="teeth" type="number" min="1" step="1"><span class="u">teeth</span></div></div>
+          <div class="field" id="f-surface"><label for="surface">Surface speed</label>
+            <div class="box"><input id="surface" type="number" min="0" step="any"><span class="u" data-u="speed"></span></div></div>
+          <div class="field" id="f-chip"><label for="chip">Chip load</label>
+            <div class="box"><input id="chip" type="number" min="0" step="any"><span class="u" data-u="chip"></span></div></div>
+          <div class="field hidden" id="f-rpm"><label for="rpm">Spindle speed</label>
+            <div class="box"><input id="rpm" type="number" min="0" step="any"><span class="u">RPM</span></div></div>
+          <div class="field hidden" id="f-feed"><label for="feed">Feed rate</label>
+            <div class="box"><input id="feed" type="number" min="0" step="any"><span class="u" data-u="feed"></span></div></div>
+          <div class="field"><label for="depth">Axial depth of cut</label>
+            <div class="box"><input id="depth" type="number" min="0" step="any"><span class="u" data-u="len"></span></div></div>
+          <div class="field"><label for="width">Radial width of cut</label>
+            <div class="box"><input id="width" type="number" min="0" step="any"><span class="u" data-u="len"></span></div></div>
+        </div>
+
+        <details class="sub">
+          <summary>Power estimate inputs</summary>
+          <div class="body">
+            <div class="fields">
+              <div class="field"><label for="unit-hp">Unit horsepower</label>
+                <div class="box"><input id="unit-hp" type="number" min="0" step="any"><span class="u">hp/(in³/min)</span></div></div>
+              <div class="field"><label for="efficiency">Drive efficiency</label>
+                <div class="box"><input id="efficiency" type="number" min="0" max="100" step="any"><span class="u">%</span></div></div>
+            </div>
+            <p class="note">Unit horsepower is always entered in hp per in³/min, in both unit modes. The default is the mild-steel value from the table below.</p>
+            <details class="sub">
+              <summary>Unit horsepower by material</summary>
+              <div class="body">
+                <p class="note">Click a value to use it, or type your own above. Alloys are examples of each source group; tool geometry, chip load, hardness and wear all move the real number.</p>
+                <table class="mat">
+                  <thead><tr><th>Material</th><th>Source basis</th><th>hp/(in³/min)</th></tr></thead>
+                  <tbody id="mat-body"></tbody>
+                </table>
+                <p class="note">Milling averages. Handbook values assume sharp tools.</p>
+                <div class="src">
+                  <a href="https://ctemag.com/articles/new-mill/" target="_blank" rel="noopener">Machining Data Handbook, via Cutting Tool Engineering</a>
+                  <a href="https://kar.ca/pdf/catalog/en/2015_TMXCTCatalogIndexableRound_LoRes.pdf#page=71" target="_blank" rel="noopener">TMX Cutting Tools milling catalog</a>
+                </div>
+              </div>
+            </details>
+          </div>
+        </details>
+      </div>
+
+      <div class="result">
+        <h3>Cutting results</h3>
+        <div class="tiles">
+          <div class="tile"><div class="k">Spindle speed</div><div class="v"><span id="r-rpm">–</span><small>RPM</small></div></div>
+          <div class="tile"><div class="k">Feed rate</div><div class="v"><span id="r-feed">–</span><small data-u="feed"></small></div></div>
+          <div class="tile"><div class="k">Material removal rate</div><div class="v"><span id="r-mrr">–</span><small data-u="mrr"></small></div></div>
+          <div class="tile"><div class="k">Net cutting power</div><div class="v"><span id="r-power">–</span><small data-u="power"></small></div></div>
+        </div>
+        <div class="rows">
+          <div class="row"><span>Estimated motor power</span><b><span id="r-motor">–</span> <small data-u="power"></small></b></div>
+          <div class="row"><span>Effective cutting diameter</span><b><span id="r-deff">–</span> <small data-u="len"></small></b></div>
+          <div class="row hidden" id="row-sfm"><span>Surface speed</span><b><span id="r-sfm">–</span> <small data-u="speed"></small></b></div>
+          <div class="row hidden" id="row-chip"><span>Chip load</span><b><span id="r-chip">–</span> <small data-u="chip"></small></b></div>
+        </div>
+        <div class="err hidden" id="cut-err"></div>
+        <p class="rnote">Net power = MRR × unit horsepower. Motor power = net power ÷ drive efficiency.</p>
+      </div>
+    </div>
+
+    <details class="wide">
+      <summary>Cutting formulas and assumptions</summary>
+      <div class="body">
+        <code class="formula">RPM       = surface speed ÷ (π × effective diameter)      [matching units]
+Feed      = RPM × effective teeth × chip load
+MRR       = axial depth × radial width × feed
+Net power = MRR (in³/min) × unit horsepower              [kW in metric: × 0.7457]
+Motor     = net power ÷ drive efficiency</code>
+        <p>MRR assumes a rectangular cut section, so profile cuts, variable engagement and chip thinning will change it. For a ball or corner-radius tool cutting shallower than its corner radius r, the effective diameter is:</p>
+        <code class="formula">Deff = D − 2r + 2·√(aₚ·(2r − aₚ))</code>
+        <p><a href="https://www.sandvik.coromant.com/en-gb/knowledge/machining-formulas-definitions/milling-formulas-definitions" target="_blank" rel="noopener">Sandvik Coromant milling formulas</a></p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== CUSP HEIGHT ===================== -->
+  <section>
+    <div class="sec-head" id="cusp"><h2>Cusp height</h2><span class="tag">Finishing pass spacing</span></div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h3>Finishing inputs</h3><button class="reset" id="fin-reset" type="button">Reset</button></div>
+        <div class="fields">
+          <div class="field"><label for="finish-tool">Cutter profile</label>
+            <div class="box"><select id="finish-tool">
+              <option value="ball">Ball nose</option>
+              <option value="corner">Corner radius</option>
+            </select></div></div>
+          <div class="field"><label for="finish-diameter">Cutter diameter</label>
+            <div class="box"><input id="finish-diameter" type="number" min="0" step="any"><span class="u" data-u="len"></span></div></div>
+          <div class="field hidden" id="f-finish-radius"><label for="finish-radius">Corner radius</label>
+            <div class="box"><input id="finish-radius" type="number" min="0" step="any"><span class="u" data-u="len"></span></div></div>
+          <div class="field"><label for="slope">Surface slope across passes</label>
+            <div class="box"><input id="slope" type="number" min="0" max="89.9" step="any"><span class="u">°</span></div></div>
+          <div class="field"><label for="finish-mode">Calculate</label>
+            <div class="box"><select id="finish-mode">
+              <option value="spacing">Cusp height from spacing</option>
+              <option value="height">Spacing from target cusp</option>
+            </select></div></div>
+          <div class="field"><label for="direction">Spacing direction</label>
+            <div class="box"><select id="direction">
+              <option value="xy">XY stepover</option>
+              <option value="z">Z stepdown</option>
+              <option value="surface">Along surface</option>
+            </select></div></div>
+          <div class="field" id="f-spacing"><label for="spacing" id="spacing-label">XY stepover</label>
+            <div class="box"><input id="spacing" type="number" min="0" step="any"><span class="u" data-u="len"></span></div></div>
+          <div class="field hidden" id="f-height"><label for="height">Target cusp height</label>
+            <div class="box"><input id="height" type="number" min="0" step="any"><span class="u" data-u="len"></span></div></div>
+        </div>
+        <div class="hint">Use 0° for a flat floor. For Z stepdown, give the slope across the passes measured from horizontal. Passes are assumed straight and parallel on a locally flat surface, with the tool axis vertical.</div>
+      </div>
+
+      <div class="result">
+        <h3>Finishing results</h3>
+        <div class="big-k" id="big-k">Cusp height</div>
+        <div class="big"><span id="big-v">–</span><small data-u="len"></small></div>
+        <div class="big-sub" id="big-sub">Measured perpendicular to the surface</div>
+        <div class="plot">
+          <canvas id="plot"></canvas>
+          <div class="legend">
+            <span><i style="background:var(--mint)"></i>Cut profile</span>
+            <span><i style="background:#8aa0bf"></i>Target surface</span>
+            <span><i style="background:var(--warn)"></i><span id="lg-spacing">Spacing</span></span>
+            <span class="grow"></span><span id="lg-slope">0° slope</span>
+          </div>
+        </div>
+        <div class="proj">
+          <div>XY stepover<b><span id="p-xy">–</span> <small data-u="len"></small></b></div>
+          <div>Z stepdown<b><span id="p-z">–</span> <small data-u="len"></small></b></div>
+          <div>Along surface<b><span id="p-s">–</span> <small data-u="len"></small></b></div>
+        </div>
+        <div class="err hidden" id="fin-err"></div>
+      </div>
+    </div>
+
+    <details class="wide">
+      <summary>Cusp geometry and limits</summary>
+      <div class="body">
+        <p>On a flat floor a ball nose of radius r at pass spacing s leaves a cusp of:</p>
+        <code class="formula">h = r − √(r² − (s/2)²)          s = 2·√(2rh − h²)</code>
+        <p>A corner-radius tool cuts a flat band D − 2r wide; spacing up to that width leaves no theoretical cusp. A target of zero returns that widest zero-cusp spacing.</p>
+        <p>On a slope the calculator places each pass tangent to the surface, intersects neighbouring tool profiles exactly, and measures the cusp normal to the surface. Spacing along the slope projects to XY by cos θ and to Z by sin θ. The cutter axis stays vertical; slopes must be below 90°, and cusps above the corner radius are flagged. Tool tilt, surface curvature, runout and feed marks are not modelled.</p>
+        <p><a href="https://mdmf.hkust.edu.hk/sites/default/files/2021-10/Machining%20Technology%20Seminar.pdf#page=11" target="_blank" rel="noopener">HKUST cusp height and stepover geometry</a></p>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer><span>Milling Calculators</span><span>Values update as you type</span></footer>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const MM = 25.4, M_PER_FT = 0.3048, KW_PER_HP = 0.745699872, CM3_PER_IN3 = 16.387064;
+
+  let metric = false;
+
+  // Defaults are stored in inch units.
+  const CUT_DEFAULTS = { 'cut-tool': 'nominal', 'cut-diameter': 0.5, 'cut-radius': 0.03, 'effective': 0.4,
+    'cut-mode': 'forward', 'teeth': 4, 'surface': 500, 'chip': 0.003, 'rpm': 3820, 'feed': 45.84,
+    'depth': 0.25, 'width': 0.2, 'unit-hp': 1.10, 'efficiency': 85 };
+  const FIN_DEFAULTS = { 'finish-tool': 'ball', 'finish-diameter': 0.5, 'finish-radius': 0.03, 'slope': 0,
+    'finish-mode': 'spacing', 'direction': 'xy', 'spacing': 0.02, 'height': 0.0002 };
+
+  // How each length-like input converts between inch and metric.
+  const CONV = { 'cut-diameter': MM, 'cut-radius': MM, 'effective': MM, 'chip': MM, 'feed': MM,
+    'depth': MM, 'width': MM, 'surface': M_PER_FT, 'finish-diameter': MM, 'finish-radius': MM,
+    'spacing': MM, 'height': MM };
+
+  const UNITS = {
+    len:   ['in', 'mm'],
+    speed: ['SFM', 'm/min'],
+    chip:  ['in/tooth', 'mm/tooth'],
+    feed:  ['in/min', 'mm/min'],
+    mrr:   ['in³/min', 'cm³/min'],
+    power: ['hp', 'kW'],
+  };
+
+  const MATERIALS = [
+    ['A36 mild steel', 'Handbook · carbon steel, 85–200 HB', 1.10],
+    ['6061 aluminum', 'Handbook · aluminum alloys', 0.32],
+    ['65-45-12 ductile iron', 'TMX · ductile iron', 0.80],
+    ['Gray cast iron', 'TMX · cast iron below 200 HB', 0.67],
+    ['304 / 316 stainless', 'Handbook · stainless, 135–275 HB', 1.40],
+    ['Steel, 35–40 HRC', 'Handbook · carbon, alloy, and tool steels', 1.50],
+    ['Brass', 'TMX · general brass', 0.33],
+  ];
+
+  // ---------- formatting ----------
+  const fmtFixed = (v, d) => Number.isFinite(v) ? v.toLocaleString('en-US', { maximumFractionDigits: d }) : '–';
+  const fmtSig = (v, s = 4) => {
+    if (!Number.isFinite(v)) return '–';
+    if (v === 0) return '0';
+    const d = Math.max(0, s - 1 - Math.floor(Math.log10(Math.abs(v))));
+    return Number(v.toFixed(Math.min(d, 12))).toLocaleString('en-US', { maximumFractionDigits: 12 });
+  };
+  // Value written back into an input after a unit switch.
+  const fmtInput = v => {
+    if (!Number.isFinite(v)) return '';
+    const s = Number(v.toPrecision(6));
+    return String(s);
+  };
+  const fmtDefault = (id, v) => {
+    if (metric && CONV[id]) return fmtInput(v * CONV[id]);
+    if (['cut-diameter','cut-radius','effective','depth','width','finish-diameter','finish-radius','chip','spacing'].includes(id))
+      return v.toFixed(id === 'chip' || id === 'cut-radius' || id === 'finish-radius' || id === 'spacing' ? 3 : 3);
+    if (id === 'unit-hp') return v.toFixed(2);
+    return String(v);
+  };
+
+  const num = id => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : NaN; };
+
+  function applyDefaults(defs) {
+    for (const [id, v] of Object.entries(defs)) {
+      const el = $(id);
+      el.value = typeof v === 'number' ? fmtDefault(id, v) : v;
+    }
+  }
+
+  function paintUnits() {
+    document.querySelectorAll('[data-u]').forEach(el => { el.textContent = UNITS[el.dataset.u][metric ? 1 : 0]; });
+    $('u-in').classList.toggle('on', !metric);
+    $('u-mm').classList.toggle('on', metric);
+  }
+
+  function setMetric(m) {
+    if (m === metric) return;
+    for (const [id, f] of Object.entries(CONV)) {
+      const v = num(id);
+      if (Number.isFinite(v)) $(id).value = fmtInput(m ? v * f : v / f);
+    }
+    metric = m;
+    paintUnits();
+    computeCut();
+    computeFinish();
+  }
+
+  // =============== SPEEDS & FEEDS ===============
+  function effectiveDiameter(tool, D, r, ap, manual) {
+    if (tool === 'manual') return manual;
+    if (tool === 'nominal') return D;
+    const rr = tool === 'ball' ? D / 2 : r;
+    if (!(ap > 0) || ap >= rr) return D;
+    return D - 2 * rr + 2 * Math.sqrt(ap * (2 * rr - ap));
+  }
+
+  function syncCutVisibility() {
+    const tool = $('cut-tool').value, rev = $('cut-mode').value === 'reverse';
+    $('f-cut-diameter').classList.toggle('hidden', tool === 'manual');
+    $('f-cut-radius').classList.toggle('hidden', tool !== 'corner');
+    $('f-effective').classList.toggle('hidden', tool !== 'manual');
+    $('f-surface').classList.toggle('hidden', rev);
+    $('f-chip').classList.toggle('hidden', rev);
+    $('f-rpm').classList.toggle('hidden', !rev);
+    $('f-feed').classList.toggle('hidden', !rev);
+    $('row-sfm').classList.toggle('hidden', !rev);
+    $('row-chip').classList.toggle('hidden', !rev);
+  }
+
+  function computeCut() {
+    syncCutVisibility();
+    const tool = $('cut-tool').value, rev = $('cut-mode').value === 'reverse';
+    const D = num('cut-diameter'), r = num('cut-radius'), man = num('effective');
+    const z = num('teeth'), ap = num('depth'), ae = num('width');
+    const uhp = num('unit-hp'), eff = num('efficiency');
+    const errs = [];
+
+    if (tool !== 'manual' && !(D > 0)) errs.push('Enter a cutter diameter above zero.');
+    if (tool === 'corner' && (!(r >= 0) || r > D / 2)) errs.push('Corner radius must be between 0 and half the cutter diameter.');
+    if (tool === 'manual' && !(man > 0)) errs.push('Enter an effective diameter above zero.');
+    if (!(z >= 1)) errs.push('Effective teeth must be at least 1.');
+
+    const Deff = effectiveDiameter(tool, D, r, ap, man);
+    let rpm, feed, vc, fz;
+    // Lengths in display units. Surface speed: SFM (ft/min) or m/min.
+    const circ = Math.PI * Deff;                         // in or mm
+    const speedToLenPerMin = metric ? 1000 : 12;         // m→mm or ft→in
+    if (!rev) {
+      vc = num('surface'); fz = num('chip');
+      if (!(vc > 0)) errs.push('Enter a surface speed above zero.');
+      if (!(fz > 0)) errs.push('Enter a chip load above zero.');
+      rpm = vc * speedToLenPerMin / circ;
+      feed = rpm * z * fz;
+    } else {
+      rpm = num('rpm'); feed = num('feed');
+      if (!(rpm > 0)) errs.push('Enter a spindle speed above zero.');
+      if (!(feed > 0)) errs.push('Enter a feed rate above zero.');
+      vc = rpm * circ / speedToLenPerMin;
+      fz = feed / (rpm * z);
+    }
+    if (!(ap > 0) || !(ae > 0)) errs.push('Enter axial depth and radial width above zero.');
+
+    const mrr = ap * ae * feed;                         // in³/min or mm³/min
+    const mrrIn3 = metric ? mrr / 1000 / CM3_PER_IN3 : mrr;
+    const hp = mrrIn3 * uhp;
+    const power = metric ? hp * KW_PER_HP : hp;
+    if (!(uhp >= 0)) errs.push('Unit horsepower cannot be negative.');
+    if (!(eff > 0 && eff <= 100)) errs.push('Drive efficiency must be above 0 and at most 100 %.');
+    const motor = power / (eff / 100);
+
+    const ok = errs.length === 0;
+    $('r-rpm').textContent = ok ? fmtFixed(rpm, 0) : '–';
+    $('r-feed').textContent = ok ? fmtFixed(feed, 2) : '–';
+    $('r-mrr').textContent = ok ? fmtFixed(metric ? mrr / 1000 : mrr, 3) : '–';
+    $('r-power').textContent = ok ? fmtFixed(power, 3) : '–';
+    $('r-motor').textContent = ok ? fmtFixed(motor, 3) : '–';
+    $('r-deff').textContent = Number.isFinite(Deff) && Deff > 0 ? fmtSig(Deff, 5) : '–';
+    $('r-sfm').textContent = ok ? fmtFixed(vc, 1) : '–';
+    $('r-chip').textContent = ok ? fmtSig(fz, 4) : '–';
+    $('cut-err').classList.toggle('hidden', ok);
+    $('cut-err').textContent = errs[0] || '';
+    paintMaterials();
+  }
+
+  function paintMaterials() {
+    const cur = num('unit-hp');
+    document.querySelectorAll('.mv').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.v - cur) < 1e-9));
+  }
+
+  function buildMaterials() {
+    $('mat-body').innerHTML = MATERIALS.map(([m, s, v]) =>
+      `<tr><td>${m}</td><td>${s}</td><td><button type="button" class="mv" data-v="${v}">${v.toFixed(2)}</button></td></tr>`).join('');
+    $('mat-body').addEventListener('click', e => {
+      const b = e.target.closest('.mv'); if (!b) return;
+      $('unit-hp').value = (+b.dataset.v).toFixed(2);
+      computeCut();
+    });
+  }
+
+  // =============== CUSP HEIGHT ===============
+  // Tool outline in the tool frame (x across passes, z up, tip at z = 0).
+  // Corner-radius tool: flat bottom half-width a = D/2 − r, corner arcs radius r. Ball: a = 0, r = D/2.
+  // We rotate the frame so the sloped surface is horizontal (u along surface, w normal), then the cut
+  // surface of one pass is the lower boundary w(u) of the rotated tool. Everything below is exact geometry.
+  function makeTool(D, r, thetaDeg) {
+    const a = D / 2 - r;
+    const th = thetaDeg * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
+    const rot = (x, z) => [x * c + z * s, -x * s + z * c];
+    const H = r + 2 * D;                                // wall height, well above any cusp we report
+    const segs = [];
+    const addSeg = (p, q) => { const A = rot(...p), B = rot(...q); segs.push([A, B]); };
+    if (a > 1e-15) addSeg([-a, 0], [a, 0]);
+    addSeg([-D / 2, r], [-D / 2, H]);
+    addSeg([D / 2, r], [D / 2, H]);
+    // Arcs: centre, and angle range (tool frame, measured from +x, CCW) of the lower quarter.
+    const arcs = r > 1e-15 ? [
+      { c: rot(-a, r), lo: Math.PI, hi: 1.5 * Math.PI },
+      { c: rot(a, r), lo: 1.5 * Math.PI, hi: 2 * Math.PI },
+    ] : [];
+    const inArc = (arc, du, dw) => {
+      // back-rotate the offset to the tool frame to read its angle
+      const dx = du * c - dw * s, dz = du * s + dw * c;
+      let ang = Math.atan2(dz, dx); if (ang < 0) ang += 2 * Math.PI;
+      if (arc.hi === 2 * Math.PI && ang < 1e-12) ang = 2 * Math.PI;
+      return ang >= arc.lo - 1e-12 && ang <= arc.hi + 1e-12;
+    };
+    // Raw lower boundary (not yet shifted so the contact sits at w = 0).
+    const rawW = u => {
+      let best = Infinity;
+      for (const [A, B] of segs) {
+        const lo = Math.min(A[0], B[0]), hi = Math.max(A[0], B[0]);
+        if (u < lo - 1e-15 || u > hi + 1e-15) continue;
+        const w = hi - lo < 1e-18 ? Math.min(A[1], B[1]) : A[1] + (B[1] - A[1]) * (u - A[0]) / (B[0] - A[0]);
+        if (w < best) best = w;
+      }
+      for (const arc of arcs) {
+        const du = u - arc.c[0]; if (Math.abs(du) > r) continue;
+        const h = Math.sqrt(Math.max(0, r * r - du * du));
+        for (const dw of [-h, h]) if (inArc(arc, du, dw) && arc.c[1] + dw < best) best = arc.c[1] + dw;
+      }
+      return best;
+    };
+    // u-range of the outline and the lowest point (contact with the surface).
+    let uMin = Infinity, uMax = -Infinity, wMin = Infinity;
+    for (const [A, B] of segs) for (const P of [A, B]) {
+      uMin = Math.min(uMin, P[0]); uMax = Math.max(uMax, P[0]); wMin = Math.min(wMin, P[1]);
+    }
+    for (const arc of arcs) {
+      if (inArc(arc, 0, -r)) wMin = Math.min(wMin, arc.c[1] - r);
+      for (const ang of [arc.lo, arc.hi]) {           // arc end points
+        const x = r * Math.cos(ang), z = r * Math.sin(ang);
+        const du = x * c + z * s, dw = -x * s + z * c;
+        uMin = Math.min(uMin, arc.c[0] + du); uMax = Math.max(uMax, arc.c[0] + du);
+        wMin = Math.min(wMin, arc.c[1] + dw);
+      }
+      for (const [du, dw] of [[-r, 0], [r, 0], [0, -r]]) if (inArc(arc, du, dw)) {
+        uMin = Math.min(uMin, arc.c[0] + du); uMax = Math.max(uMax, arc.c[0] + du);
+      }
+    }
+    const w = u => rawW(u) - wMin;
+    return { w, uMin, uMax, wMin, D, r, a, H, c, s };
+  }
+
+  // Cusp height (normal to surface) for spacing sAlong between adjacent passes.
+  function cuspFor(tool, sAlong) {
+    if (sAlong <= 0) return 0;
+    if (sAlong >= tool.uMax - tool.uMin) return Infinity;
+    // g(u) = w(u) − w(u − s) is non-decreasing for a convex outline; its root is the cusp peak.
+    let lo = tool.uMin + sAlong, hi = tool.uMax;
+    const g = u => tool.w(u) - tool.w(u - sAlong);
+    for (let i = 0; i < 200; i++) {
+      const m = (lo + hi) / 2;
+      if (g(m) < 0) lo = m; else hi = m;
+    }
+    const u = (lo + hi) / 2;
+    return { h: Math.min(tool.w(u), tool.w(u - sAlong)), u };
+  }
+  const cuspH = (tool, s) => { const r = cuspFor(tool, s); return typeof r === 'number' ? r : r.h; };
+
+  function spacingFor(tool, target) {
+    const width = tool.uMax - tool.uMin;
+    const tgt = target <= 0 ? tool.D * 1e-13 : target;
+    let lo = 0, hi = width;
+    for (let i = 0; i < 200; i++) {
+      const m = (lo + hi) / 2;
+      if (cuspH(tool, m) <= tgt) lo = m; else hi = m;
+    }
+    return lo;
+  }
+
+  function syncFinVisibility() {
+    const corner = $('finish-tool').value === 'corner', byHeight = $('finish-mode').value === 'height';
+    $('f-finish-radius').classList.toggle('hidden', !corner);
+    $('f-spacing').classList.toggle('hidden', byHeight);
+    $('f-height').classList.toggle('hidden', !byHeight);
+    $('spacing-label').textContent = $('direction').selectedOptions[0].text;
+  }
+
+  let lastFinish = null;
+
+  function computeFinish() {
+    syncFinVisibility();
+    const corner = $('finish-tool').value === 'corner';
+    const D = num('finish-diameter');
+    const r = corner ? num('finish-radius') : D / 2;
+    const theta = num('slope');
+    const mode = $('finish-mode').value, dir = $('direction').value;
+    const errs = [];
+    if (!(D > 0)) errs.push('Enter a cutter diameter above zero.');
+    else if (corner && (!(r > 0) || r > D / 2)) errs.push('Corner radius must be above 0 and at most half the cutter diameter.');
+    if (!(theta >= 0 && theta < 90)) errs.push('Slope must be from 0° up to (not including) 90°.');
+    if (dir === 'z' && theta === 0) errs.push('A flat floor has no Z stepdown. Use XY stepover or enter a slope.');
+
+    const th = theta * Math.PI / 180, ct = Math.cos(th), st = Math.sin(th);
+    const toAlong = v => dir === 'xy' ? v / ct : dir === 'z' ? v / st : v;
+
+    let sAlong = NaN, h = NaN, warn = '';
+    if (!errs.length) {
+      const tool = makeTool(D, r, theta);
+      if (mode === 'spacing') {
+        const v = num('spacing');
+        if (!(v >= 0)) errs.push('Enter a spacing of zero or more.');
+        else {
+          sAlong = toAlong(v);
+          h = cuspH(tool, sAlong);
+          if (!Number.isFinite(h)) { errs.push('Spacing is wider than the tool can bridge.'); }
+          else if (h > r + 1e-12) warn = 'Cusp is taller than the corner radius, outside the model’s range.';
+        }
+      } else {
+        const t = num('height');
+        if (!(t >= 0)) errs.push('Enter a target cusp of zero or more.');
+        else if (t > r) errs.push('Target cusp must not exceed the corner radius.');
+        else { sAlong = spacingFor(tool, t); h = t > 0 ? t : 0; }
+      }
+      lastFinish = errs.length ? null : { tool, sAlong, h, theta };
+    } else lastFinish = null;
+
+    const ok = !errs.length;
+    const xy = sAlong * ct, z = sAlong * st;
+    if (mode === 'spacing') {
+      $('big-k').textContent = 'Cusp height';
+      $('big-v').textContent = ok ? fmtSig(h, 4) : '–';
+      $('big-sub').textContent = 'Measured perpendicular to the surface';
+    } else {
+      const label = $('direction').selectedOptions[0].text;
+      $('big-k').textContent = label;
+      const pick = dir === 'xy' ? xy : dir === 'z' ? z : sAlong;
+      $('big-v').textContent = ok ? fmtSig(pick, 4) : '–';
+      $('big-sub').textContent = num('height') > 0 ? 'Widest spacing that keeps the cusp at the target'
+                                                   : 'Widest spacing with zero theoretical cusp';
+    }
+    $('p-xy').textContent = ok ? fmtSig(xy, 4) : '–';
+    $('p-z').textContent = ok ? fmtSig(z, 4) : '–';
+    $('p-s').textContent = ok ? fmtSig(sAlong, 4) : '–';
+    const dirName = $('direction').selectedOptions[0].text;
+    const dirVal = dir === 'xy' ? xy : dir === 'z' ? z : sAlong;
+    $('lg-spacing').textContent = ok ? `${dirName} · ${fmtSig(dirVal, 4)} ${UNITS.len[metric ? 1 : 0]}` : dirName;
+    $('lg-slope').textContent = `${Number.isFinite(theta) ? fmtSig(theta, 4) : '–'}° slope`;
+    const msg = errs[0] || warn;
+    $('fin-err').classList.toggle('hidden', !msg);
+    $('fin-err').textContent = msg;
+    draw();
+  }
+
+  // ---------- profile plot ----------
+  function draw() {
+    const cv = $('plot'), dpr = window.devicePixelRatio || 1;
+    const W = cv.clientWidth, H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    // grid
+    ctx.strokeStyle = 'rgba(148,163,184,.08)'; ctx.lineWidth = 1;
+    for (let x = 0; x <= W; x += 20) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); ctx.stroke(); }
+    for (let y = 0; y <= H; y += 20) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.stroke(); }
+    if (!lastFinish) return;
+
+    const { tool, sAlong, theta } = lastFinish;
+    const c = tool.c, s = tool.s;
+    const passes = [-1, 0, 1, 2];
+    // Rotated (u, w) → world (x, z). Pass k is the base outline shifted by k·s along u.
+    const toWorld = (u, w) => [u * c - w * s, u * s + w * c];
+    // Contact point: lowest sampled point of the outline (only used for framing the plot).
+    let uc = tool.uMin, best = Infinity;
+    for (let i = 0; i <= 400; i++) {
+      const u = tool.uMin + (tool.uMax - tool.uMin) * i / 400, w = tool.w(u);
+      if (w < best) { best = w; uc = u; }
+    }
+    { // refine: ternary search on the convex outline around the sampled minimum
+      const step = (tool.uMax - tool.uMin) / 400;
+      let lo = Math.max(tool.uMin, uc - step), hi = Math.min(tool.uMax, uc + step);
+      for (let i = 0; i < 80; i++) {
+        const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3;
+        if (tool.w(m1) <= tool.w(m2)) hi = m2; else lo = m1;
+      }
+      uc = (lo + hi) / 2;
+    }
+    // View: framed on passes 0 and 1 (in the surface frame), so the spacing fills about half the width.
+    const sv = Math.max(sAlong, tool.D * 0.04);
+    const uLo = uc - 0.7 * sv, uHi = uc + 1.7 * sv, spanU = uHi - uLo;
+    const wTop = 0.4 * spanU, wBot = -0.12 * spanU;
+
+    // Fit world box into canvas, equal scale.
+    const pts = [toWorld(uLo, wBot), toWorld(uHi, wBot), toWorld(uLo, wTop), toWorld(uHi, wTop)];
+    const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+    const pad = 22;
+    const k = Math.min((W - 2 * pad) / (maxX - minX), (H - 2 * pad - 10) / (maxZ - minZ));
+    const ox = W / 2 - k * (minX + maxX) / 2, oz = H / 2 + k * (minZ + maxZ) / 2;
+    const P = (x, z) => [ox + k * x, oz - k * z];
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+
+    // tool outlines (faint)
+    const offs = kk => [kk * sAlong * c + tool.wMin * s, kk * sAlong * s - tool.wMin * c];
+    ctx.strokeStyle = 'rgba(159,176,200,.35)'; ctx.lineWidth = 1;
+    for (const kk of passes) {
+      const [dx, dz] = offs(kk);
+      ctx.beginPath();
+      const outline = [];
+      outline.push([-tool.D / 2, tool.r + tool.D]);
+      outline.push([-tool.D / 2, tool.r]);
+      for (let i = 0; i <= 40; i++) { const a = Math.PI + i / 40 * Math.PI / 2; outline.push([-tool.a + tool.r * Math.cos(a), tool.r + tool.r * Math.sin(a)]); }
+      for (let i = 0; i <= 40; i++) { const a = 1.5 * Math.PI + i / 40 * Math.PI / 2; outline.push([tool.a + tool.r * Math.cos(a), tool.r + tool.r * Math.sin(a)]); }
+      outline.push([tool.D / 2, tool.r + tool.D]);
+      outline.forEach(([x, z], i) => { const [px, py] = P(x + dx, z + dz); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+      ctx.stroke();
+    }
+
+    // target surface (dashed)
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = '#8aa0bf'; ctx.lineWidth = 1;
+    { const a = P(...toWorld(uLo - tool.D, 0)), b = P(...toWorld(uHi + tool.D, 0));
+      ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+    ctx.setLineDash([]);
+
+    // cut profile: lower envelope of the passes, only where at least one pass covers u
+    ctx.strokeStyle = '#6ee7c8'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    let pen = false;
+    const N = 900;
+    const cLo = uc - sAlong, cHi = uc + 2 * sAlong;
+    for (let i = 0; i <= N; i++) {
+      const u = cLo + (cHi - cLo) * i / N;
+      let w = Infinity;
+      for (const kk of passes) w = Math.min(w, tool.w(u - kk * sAlong));
+      if (!Number.isFinite(w) || w > tool.D) { pen = false; continue; }
+      const [px, py] = P(...toWorld(u, w));
+      pen ? ctx.lineTo(px, py) : ctx.moveTo(px, py); pen = true;
+    }
+    ctx.stroke();
+    // contact dots
+    ctx.fillStyle = '#6ee7c8';
+    for (const kk of passes) { const [px, py] = P(...toWorld(uc + kk * sAlong, 0)); ctx.beginPath(); ctx.arc(px, py, 2.2, 0, 7); ctx.fill(); }
+
+    // Spacing bracket between the contact points of pass 0 and pass 1, oriented to the spacing direction:
+    // XY stepover = horizontal, Z stepdown = vertical, along surface = parallel to the slope.
+    if (sAlong > 0) {
+      const dir = $('direction').value;
+      const pa = P(...toWorld(uc, 0)), pb = P(...toWorld(uc + sAlong, 0));
+      const gap = 14, t = 5;
+      let a, b, tick, extA = null, extB = null;
+      if (dir === 'xy') {
+        const y = Math.max(pa[1], pb[1]) + gap;          // below the lower contact
+        a = [pa[0], y]; b = [pb[0], y]; tick = [0, t];
+        extA = [pa, a]; extB = [pb, b];
+      } else if (dir === 'z') {
+        const x = Math.max(pa[0], pb[0]) + gap;          // right of the surface, i.e. below it
+        a = [x, pa[1]]; b = [x, pb[1]]; tick = [t, 0];
+        extA = [pa, a]; extB = [pb, b];
+      } else {
+        const nx = s * gap, ny = c * gap;                // screen-space normal pointing below the surface
+        a = [pa[0] + nx, pa[1] + ny]; b = [pb[0] + nx, pb[1] + ny]; tick = [s * t, c * t];
+      }
+      // thin extension lines from the contact points to the bracket ends
+      if (extA) {
+        ctx.setLineDash([2, 3]); ctx.strokeStyle = 'rgba(245,185,113,.45)'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (const [p, q] of [extA, extB]) { ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); }
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.strokeStyle = '#f5b971'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(a[0] - tick[0], a[1] - tick[1]); ctx.lineTo(a[0] + tick[0], a[1] + tick[1]);
+      ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+      ctx.moveTo(b[0] - tick[0], b[1] - tick[1]); ctx.lineTo(b[0] + tick[0], b[1] + tick[1]);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // ---------- wiring ----------
+  const cutIds = Object.keys(CUT_DEFAULTS), finIds = Object.keys(FIN_DEFAULTS);
+  cutIds.forEach(id => $(id).addEventListener('input', computeCut));
+  finIds.forEach(id => $(id).addEventListener('input', computeFinish));
+  // Keep the hidden RPM/feed (or SFM/chip) inputs in step when switching solve mode.
+  $('cut-mode').addEventListener('change', () => {
+    const rev = $('cut-mode').value === 'reverse';
+    const tool = $('cut-tool').value;
+    const Deff = effectiveDiameter(tool, num('cut-diameter'), num('cut-radius'), num('depth'), num('effective'));
+    const k = metric ? 1000 : 12, z = num('teeth');
+    if (rev) {
+      const rpm = num('surface') * k / (Math.PI * Deff);
+      if (Number.isFinite(rpm)) { $('rpm').value = String(Math.round(rpm)); $('feed').value = fmtInput(rpm * z * num('chip')); }
+    } else {
+      const vc = num('rpm') * Math.PI * Deff / k;
+      if (Number.isFinite(vc)) { $('surface').value = fmtInput(vc); $('chip').value = fmtInput(num('feed') / (num('rpm') * z)); }
+    }
+    computeCut();
+  });
+  $('cut-reset').addEventListener('click', () => { applyDefaults(CUT_DEFAULTS); computeCut(); });
+  $('fin-reset').addEventListener('click', () => { applyDefaults(FIN_DEFAULTS); computeFinish(); });
+  $('u-in').addEventListener('click', () => setMetric(false));
+  $('u-mm').addEventListener('click', () => setMetric(true));
+  window.addEventListener('resize', draw);
+
+  buildMaterials();
+  applyDefaults(CUT_DEFAULTS);
+  applyDefaults(FIN_DEFAULTS);
+  paintUnits();
+  computeCut();
+  computeFinish();
+})();
+</script>
+</body>
+</html>
