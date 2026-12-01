@@ -4,6 +4,10 @@ A milling calculator that runs entirely in the browser: speeds and feeds, materi
 
 ## Use it
 
+Just go to https://e0419.github.io/Milling-Calculators/
+
+or
+
 Open `index.html` in any modern browser. Values update as you type. The **Inch / Metric** switch at the top converts the values already entered.
 
 ## Speeds & feeds
