@@ -185,22 +185,24 @@
             <div class="box"><input id="depth" type="number" min="0" step="any"><span class="u" data-u="len"></span></div></div>
           <div class="field"><label for="width">Radial width of cut</label>
             <div class="box"><input id="width" type="number" min="0" step="any"><span class="u" data-u="len"></span></div></div>
+          <div class="field"><label for="material">Material</label>
+            <div class="box"><select id="material"></select></div></div>
+          <div class="field hidden" id="f-unit-hp"><label for="unit-hp">Unit horsepower</label>
+            <div class="box"><input id="unit-hp" type="number" min="0" step="any"><span class="u">hp/(in³/min)</span></div></div>
         </div>
 
         <details class="sub">
           <summary>Power estimate inputs</summary>
           <div class="body">
             <div class="fields">
-              <div class="field"><label for="unit-hp">Unit horsepower</label>
-                <div class="box"><input id="unit-hp" type="number" min="0" step="any"><span class="u">hp/(in³/min)</span></div></div>
               <div class="field"><label for="efficiency">Drive efficiency</label>
                 <div class="box"><input id="efficiency" type="number" min="0" max="100" step="any"><span class="u">%</span></div></div>
             </div>
-            <p class="note">Unit horsepower is always entered in hp per in³/min, in both unit modes. The default is the mild-steel value from the table below.</p>
+            <p class="note">The material sets the unit horsepower used for power. Choose <b>Custom</b> to enter your own value, always in hp per in³/min in both unit modes.</p>
             <details class="sub">
               <summary>Unit horsepower by material</summary>
               <div class="body">
-                <p class="note">Click a value to use it, or type your own above. Alloys are examples of each source group; tool geometry, chip load, hardness and wear all move the real number.</p>
+                <p class="note">Values behind each material choice. Alloys are examples of each source group; tool geometry, chip load, hardness and wear all move the real number.</p>
                 <table class="mat">
                   <thead><tr><th>Material</th><th>Source basis</th><th>hp/(in³/min)</th></tr></thead>
                   <tbody id="mat-body"></tbody>
@@ -231,7 +233,7 @@
           <div class="row hidden" id="row-chip"><span>Chip load</span><b><span id="r-chip">–</span> <small data-u="chip"></small></b></div>
         </div>
         <div class="err hidden" id="cut-err"></div>
-        <p class="rnote">Net power = MRR × unit horsepower. Motor power = net power ÷ drive efficiency.</p>
+        <p class="rnote">Net power = MRR × unit horsepower (<span id="r-uhp">–</span> hp/(in³/min) for the selected material). Motor power = net power ÷ drive efficiency.</p>
       </div>
     </div>
 
@@ -336,7 +338,7 @@ Motor     = net power ÷ drive efficiency</code>
   // Defaults are stored in inch units.
   const CUT_DEFAULTS = { 'cut-tool': 'nominal', 'cut-diameter': 0.5, 'cut-radius': 0.03, 'effective': 0.4,
     'cut-mode': 'forward', 'teeth': 4, 'surface': 500, 'chip': 0.003, 'rpm': 3820, 'feed': 45.84,
-    'depth': 0.25, 'width': 0.2, 'unit-hp': 1.10, 'efficiency': 85 };
+    'depth': 0.25, 'width': 0.2, 'material': 'a36', 'unit-hp': 1.10, 'efficiency': 85 };
   const FIN_DEFAULTS = { 'finish-tool': 'ball', 'finish-diameter': 0.5, 'finish-radius': 0.03, 'slope': 0,
     'finish-mode': 'spacing', 'direction': 'xy', 'spacing': 0.02, 'height': 0.0002 };
 
@@ -354,15 +356,17 @@ Motor     = net power ÷ drive efficiency</code>
     power: ['hp', 'kW'],
   };
 
+  // [key, name, source basis, unit hp in hp/(in³/min)]
   const MATERIALS = [
-    ['A36 mild steel', 'Handbook · carbon steel, 85–200 HB', 1.10],
-    ['6061 aluminum', 'Handbook · aluminum alloys', 0.32],
-    ['65-45-12 ductile iron', 'TMX · ductile iron', 0.80],
-    ['Gray cast iron', 'TMX · cast iron below 200 HB', 0.67],
-    ['304 / 316 stainless', 'Handbook · stainless, 135–275 HB', 1.40],
-    ['Steel, 35–40 HRC', 'Handbook · carbon, alloy, and tool steels', 1.50],
-    ['Brass', 'TMX · general brass', 0.33],
+    ['a36', 'A36 mild steel', 'Handbook · carbon steel, 85–200 HB', 1.10],
+    ['6061', '6061 aluminum', 'Handbook · aluminum alloys', 0.32],
+    ['ductile', '65-45-12 ductile iron', 'TMX · ductile iron', 0.80],
+    ['gray', 'Gray cast iron', 'TMX · cast iron below 200 HB', 0.67],
+    ['stainless', '304 / 316 stainless', 'Handbook · stainless, 135–275 HB', 1.40],
+    ['hardened', 'Steel, 35–40 HRC', 'Handbook · carbon, alloy, and tool steels', 1.50],
+    ['brass', 'Brass', 'TMX · general brass', 0.33],
   ];
+  const MAT_HP = Object.fromEntries(MATERIALS.map(([k, , , v]) => [k, v]));
 
   // ---------- formatting ----------
   const fmtFixed = (v, d) => Number.isFinite(v) ? v.toLocaleString('en-US', { maximumFractionDigits: d }) : '–';
@@ -433,6 +437,7 @@ Motor     = net power ÷ drive efficiency</code>
     $('f-feed').classList.toggle('hidden', !rev);
     $('row-sfm').classList.toggle('hidden', !rev);
     $('row-chip').classList.toggle('hidden', !rev);
+    $('f-unit-hp').classList.toggle('hidden', $('material').value !== 'custom');
   }
 
   function computeCut() {
@@ -440,7 +445,8 @@ Motor     = net power ÷ drive efficiency</code>
     const tool = $('cut-tool').value, rev = $('cut-mode').value === 'reverse';
     const D = num('cut-diameter'), r = num('cut-radius'), man = num('effective');
     const z = num('teeth'), ap = num('depth'), ae = num('width');
-    const uhp = num('unit-hp'), eff = num('efficiency');
+    const mat = $('material').value;
+    const uhp = mat === 'custom' ? num('unit-hp') : MAT_HP[mat], eff = num('efficiency');
     const errs = [];
 
     if (tool !== 'manual' && !(D > 0)) errs.push('Enter a cutter diameter above zero.');
@@ -485,23 +491,33 @@ Motor     = net power ÷ drive efficiency</code>
     $('r-deff').textContent = Number.isFinite(Deff) && Deff > 0 ? fmtSig(Deff, 5) : '–';
     $('r-sfm').textContent = ok ? fmtFixed(vc, 1) : '–';
     $('r-chip').textContent = ok ? fmtSig(fz, 4) : '–';
+    $('r-uhp').textContent = uhp >= 0 ? uhp.toFixed(2) : '–';
     $('cut-err').classList.toggle('hidden', ok);
     $('cut-err').textContent = errs[0] || '';
     paintMaterials();
   }
 
+  let lastMat = 'a36';
   function paintMaterials() {
-    const cur = num('unit-hp');
-    document.querySelectorAll('.mv').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.v - cur) < 1e-9));
+    const cur = $('material').value;
+    if (cur !== 'custom') lastMat = cur;
+    document.querySelectorAll('.mv').forEach(b => b.classList.toggle('on', b.dataset.k === cur));
   }
 
   function buildMaterials() {
-    $('mat-body').innerHTML = MATERIALS.map(([m, s, v]) =>
-      `<tr><td>${m}</td><td>${s}</td><td><button type="button" class="mv" data-v="${v}">${v.toFixed(2)}</button></td></tr>`).join('');
+    $('material').innerHTML = MATERIALS.map(([k, m]) => `<option value="${k}">${m}</option>`).join('')
+      + '<option value="custom">Custom unit horsepower</option>';
+    $('mat-body').innerHTML = MATERIALS.map(([k, m, s, v]) =>
+      `<tr><td>${m}</td><td>${s}</td><td><button type="button" class="mv" data-k="${k}">${v.toFixed(2)}</button></td></tr>`).join('');
+    // Clicking a table value selects that material.
     $('mat-body').addEventListener('click', e => {
       const b = e.target.closest('.mv'); if (!b) return;
-      $('unit-hp').value = (+b.dataset.v).toFixed(2);
-      computeCut();
+      $('material').value = b.dataset.k;
+      $('material').dispatchEvent(new Event('input'));
+    });
+    // Switching to Custom starts from the last material's value so it can be tweaked.
+    $('material').addEventListener('input', () => {
+      if ($('material').value === 'custom') { $('unit-hp').value = MAT_HP[lastMat].toFixed(2); computeCut(); }
     });
   }
 

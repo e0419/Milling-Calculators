@@ -12,7 +12,7 @@ Open `index.html` in any modern browser. Values update as you type. The **Inch /
 
 ## Speeds & feeds
 
-Inputs: cutter profile, cutter diameter, effective teeth, axial depth and radial width of cut, plus either surface speed and chip load, or spindle speed and feed rate.
+Inputs: cutter profile, cutter diameter, effective teeth, axial depth and radial width of cut, workpiece material, plus either surface speed and chip load, or spindle speed and feed rate.
 
 Results: spindle speed, feed rate, material removal rate, net cutting power and estimated motor power. When solving from spindle speed and feed, it also shows the resulting surface speed and chip load.
 
@@ -32,7 +32,7 @@ Deff = D − 2r + 2·√(aₚ·(2r − aₚ))
 
 You can also enter a custom effective diameter directly.
 
-**Unit horsepower** is always entered in hp per in³/min. The built-in table has starting values:
+**Material** sets the unit horsepower used for the power estimate. Pick one of the materials below, or choose **Custom unit horsepower** to type your own value (always in hp per in³/min, in both unit modes):
 
 | Material | Source basis | hp/(in³/min) |
 |---|---|---|
