@@ -1,6 +1,6 @@
 # Milling Calculators
 
-A milling calculator that runs entirely in the browser: speeds and feeds, material removal rate, power, and finishing cusp height. It's a single HTML file with no dependencies, build step or network access.
+A milling calculator that runs entirely in the browser: speeds and feeds, material removal rate, power, and finishing cusp height. It's a single HTML file with no dependencies.
 
 ## Use it
 
