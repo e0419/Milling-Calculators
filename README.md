@@ -105,9 +105,9 @@ MRR assumes a rectangular cut section, so profile cuts and variable engagement w
 
 ## Drilling
 
-Inputs: drill type, drill diameter, effective flutes, tip angle, optional existing hole, full-diameter depth, material, plus either surface speed and feed per revolution, or spindle speed and feed rate. The spindle, its limits and drive efficiency are shared with Speeds & feeds. **Show torque curve** marks the drill on that spindle's curves.
+Inputs: drill type, drill diameter, effective flutes, tip angle, optional existing hole, material, plus either surface speed and feed per revolution, or spindle speed and feed rate. The spindle, its limits and drive efficiency are shared with Speeds & feeds. **Show torque curve** marks the drill on that spindle's curves.
 
-Results: spindle speed, feed rate, feed per flute, material removal rate, power, drill torque, spindle load, depth-to-diameter ratio, tip length, total Z depth to program and time in the cut.
+Results: spindle speed, feed rate, feed per flute, material removal rate, power, drill torque, spindle load and tip length.
 
 The drill type fills in the flutes and tip angle, and both can be changed:
 
@@ -124,8 +124,6 @@ The drill type fills in the flutes and tip angle, and both can be changed:
 | Material removal rate | `π/4 × (drill diameter² − existing hole²) × feed rate` |
 | Net cutting power | `MRR (in³/min) × drilling unit horsepower` |
 | Tip length | `drill radius ÷ tan(tip angle ÷ 2)` |
-| Total Z depth | `full-diameter depth + tip length` |
-| Time in the cut | `(full-diameter depth + tip travel) ÷ feed rate` |
 
 Drilling uses its own unit horsepower, as power at the cutter with a sharp drill:
 
@@ -139,7 +137,7 @@ Drilling uses its own unit horsepower, as power at the cutter with a sharp drill
 | Steel, 35–40 HRC | Steels, 35–40 HRC | 1.088 |
 | Brass | Copper alloys, 10–80 HRB | 0.384 |
 
-The source table lists motor power at 80% efficiency for dull HSS drills, so its values are divided by 1.25 and multiplied by 0.8. A worn drill takes about 25% more. Tip angle does not change power or torque here. Thrust, indexable side load, chip packing, coolant, breakthrough, pecks and rapid moves are not included.
+The source table lists motor power at 80% efficiency for dull HSS drills, so its values are divided by 1.25 and multiplied by 0.8. A worn drill takes about 25% more. Tip angle does not change power or torque here. Thrust, indexable side load, chip packing in deep holes and coolant are not included.
 
 ## Cusp height
 
