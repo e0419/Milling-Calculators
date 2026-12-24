@@ -43,7 +43,18 @@ Max chip thickness = feed per tooth × radial factor × axial factor
 
 The maximum chip thickness is always shown. Set **Chip thinning** to **Compensate** to treat the chip load you enter as the chip thickness to hold; the feed is raised to match. A custom effective diameter gets the radial factor only. Lead-angle thinning on face mills is not included.
 
-**Spindle limits.** Enter any of maximum spindle speed, rated motor power and maximum spindle torque. The defaults are 15,000 RPM and 20 hp, with no torque limit; blank fields are not checked. Above the maximum speed, RPM is capped and the feed drops with it so chip load stays the same. If the cut needs more power or torque than the machine has, a warning says how much the material removal rate must drop. The power and torque limits together approximate the spindle curve (constant torque, then constant power); a real curve may dip below that at the ends.
+**Spindle limits.** The default spindle is a FANUC αiL8/15000 direct drive, checked against its torque curve at the RPM in use:
+
+| Rating | Power | Peak torque |
+|---|---|---|
+| Continuous | 15 kW (20.1 hp) | 95.5 N·m (70.4 ft·lbf) |
+| Short-term, S3-25% (about 25% of each cycle) | 18.5 kW (24.8 hp) | 143.6 N·m (105.9 ft·lbf) |
+
+The results show the load against both ratings, with a warning when either is exceeded. From 3,000 to about 4,000 RPM this spindle has reduced torque and cannot reach full power; the 4,000 RPM corner is read from the chart.
+
+Choose **Other** to enter a maximum speed, rated motor power and maximum torque instead; blank fields are not checked. Those limits approximate a spindle as constant torque, then constant power, so a real curve may dip below them.
+
+In both cases RPM is capped at the maximum speed and the feed drops with it, so chip load stays the same. Drive efficiency defaults to 95% for the FANUC direct drive and 85% for other spindles.
 
 **Material** sets the unit horsepower used for the power estimate. Pick one of the materials below, or choose **Custom unit horsepower** to type your own value (always in hp per in³/min, in both unit modes):
 

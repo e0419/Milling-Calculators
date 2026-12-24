@@ -199,7 +199,13 @@
         <details class="sub">
           <summary>Spindle limits</summary>
           <div class="body">
-            <div class="fields">
+            <div class="field" style="margin-bottom:12px"><label for="spindle">Spindle</label>
+              <div class="box"><select id="spindle">
+                <option value="ail8">FANUC αiL8/15000 direct drive</option>
+                <option value="other">Other (enter limits)</option>
+              </select></div></div>
+            <p class="note" id="n-ail8">15,000 RPM. Continuous: 15 kW (20.1 hp), 95.5 N·m (70.4 ft·lbf). Short-term S3-25%: 18.5 kW (24.8 hp), 143.6 N·m (105.9 ft·lbf), for about 25% of each cycle. The load is checked against the curve at your RPM, including the reduced torque from 3,000 to 4,000 RPM.</p>
+            <div class="fields" id="f-limits">
               <div class="field"><label for="max-rpm">Maximum spindle speed</label>
                 <div class="box"><input id="max-rpm" type="number" min="0" step="any" placeholder="No limit"><span class="u">RPM</span></div></div>
               <div class="field"><label for="max-power">Rated motor power</label>
@@ -207,7 +213,8 @@
               <div class="field"><label for="max-torque">Maximum spindle torque</label>
                 <div class="box"><input id="max-torque" type="number" min="0" step="any" placeholder="No limit"><span class="u" data-u="torque"></span></div></div>
             </div>
-            <p class="note">Starts at 15,000 RPM and 20 hp; enter your own machine's values from its spec sheet. Leave a field blank to skip that check. Above the maximum speed, RPM is capped and the feed drops with it so chip load stays the same. Use continuous ratings for long cuts.</p>
+            <p class="note" id="n-other">Enter your machine's values from its spec sheet. Leave a field blank to skip that check. Use continuous ratings for long cuts.</p>
+            <p class="note">Above the maximum speed, RPM is capped and the feed drops with it so chip load stays the same.</p>
           </div>
         </details>
 
@@ -249,6 +256,9 @@
         </div>
         <div class="rows">
           <div class="row"><span>Estimated motor power</span><b><span id="r-motor">–</span> <small data-u="power"></small></b></div>
+          <div class="row hidden" id="row-avail"><span>Available at this RPM (cont. / short-term)</span><b><span id="r-avail">–</span> <small data-u="power"></small></b></div>
+          <div class="row hidden" id="row-cont"><span>Continuous load</span><b><span id="r-cont">–</span> <small>%</small></b></div>
+          <div class="row hidden" id="row-s3"><span>Short-term load (S3-25%)</span><b><span id="r-s3">–</span> <small>%</small></b></div>
           <div class="row hidden" id="row-pload"><span>Motor power used</span><b><span id="r-pload">–</span> <small>% of rated</small></b></div>
           <div class="row"><span>Spindle torque</span><b><span id="r-torque">–</span> <small data-u="torque"></small></b></div>
           <div class="row hidden" id="row-tload"><span>Spindle torque used</span><b><span id="r-tload">–</span> <small>% of maximum</small></b></div>
@@ -280,7 +290,7 @@ Torque    = net power × 5252 ÷ RPM                       [ft·lbf from hp]</co
 Axial factor  = 2·√(y·(1 − y)),  y = aₚ ÷ 2r             [1 when aₚ ≥ r]
 Max chip thickness = feed per tooth × radial factor × axial factor</code>
         <p>With compensation on, the chip load you enter is the chip thickness to hold, and the feed per tooth is raised by 1 ÷ (radial × axial). A custom effective diameter gets the radial factor only, because its corner shape is unknown. Lead-angle thinning on face mills is not included.</p>
-        <p><b>Spindle limits.</b> Motor power is checked against the rated power, and torque at the spindle against the maximum torque. Together they approximate the usual spindle curve: constant torque at low speed, then constant power. A real curve may dip below that at the ends.</p>
+        <p><b>Spindle limits.</b> The FANUC αiL8/15000 is checked against its published torque curve. Below 3,000 RPM it has constant torque, then constant power. From 3,000 RPM it switches to a lower torque that is constant to about 4,000 RPM, so it cannot reach full power in that band. The 4,000 RPM corner is read from the chart. For any other spindle, motor power is checked against the rated power, and torque at the spindle against the maximum torque. Together they approximate the usual spindle curve: constant torque at low speed, then constant power. A real curve may dip below that at the ends.</p>
         <p><a href="https://www.sandvik.coromant.com/en-gb/knowledge/machining-formulas-definitions/milling-formulas-definitions" target="_blank" rel="noopener">Sandvik Coromant milling formulas</a></p>
       </div>
     </details>
@@ -373,7 +383,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
   // Defaults are stored in inch units.
   const CUT_DEFAULTS = { 'cut-tool': 'nominal', 'cut-diameter': 0.5, 'cut-radius': 0.03, 'effective': 0.4,
     'cut-mode': 'forward', 'teeth': 4, 'surface': 500, 'chip': 0.003, 'rpm': 3820, 'feed': 45.84,
-    'depth': 0.25, 'width': 0.2, 'material': 'a36', 'unit-hp': 0.88, 'efficiency': 85,
+    'depth': 0.25, 'width': 0.2, 'material': 'a36', 'unit-hp': 0.88, 'efficiency': 95, 'spindle': 'ail8',
     'thinning': 'off', 'max-rpm': 15000, 'max-power': 20, 'max-torque': '' };
   const FIN_DEFAULTS = { 'finish-tool': 'ball', 'finish-diameter': 0.5, 'finish-radius': 0.03, 'slope': 0,
     'finish-mode': 'spacing', 'direction': 'xy', 'spacing': 0.02, 'height': 0.0002 };
@@ -483,6 +493,11 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
     $('f-rpm').classList.toggle('hidden', !rev);
     $('f-feed').classList.toggle('hidden', !rev);
     $('row-sfm').classList.toggle('hidden', !rev);
+    const preset = $('spindle').value !== 'other';
+    $('f-limits').classList.toggle('hidden', preset);
+    $('n-other').classList.toggle('hidden', preset);
+    $('n-ail8').classList.toggle('hidden', !preset);
+    for (const id of ['row-avail', 'row-cont', 'row-s3']) $(id).classList.toggle('hidden', !preset);
     $('f-thinning').classList.toggle('hidden', rev);
     const comp = !rev && $('thinning').value === 'on';
     $('chip-label').textContent = comp ? 'Target chip thickness' : 'Chip load';
@@ -493,6 +508,15 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
   }
 
   let lastCut = null;   // last valid result, used when switching solve mode
+
+  // Spindle curves. Ratings are at the motor shaft: peak torque in N·m and power in kW.
+  // At switchRpm the motor changes winding: torque is then constant up to fullRpm, where full power returns.
+  const SPINDLES = {
+    ail8: { maxRpm: 15000, switchRpm: 3000, fullRpm: 4000, cont: { nm: 95.5, kw: 15 }, s3: { nm: 143.6, kw: 18.5 } },
+  };
+  const availableKw = (sp, rating, rpm) => rpm < sp.switchRpm
+    ? Math.min(rating.kw, rating.nm * rpm * 2 * Math.PI / 60000)
+    : Math.min(rating.kw, rating.kw * rpm / sp.fullRpm);
 
   function computeCut() {
     syncCutVisibility();
@@ -531,7 +555,9 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
     }
 
     // Machine limits: NaN means blank, i.e. not checked.
-    const maxRpm = num('max-rpm'), maxPower = num('max-power'), maxTorque = num('max-torque');
+    const sp = SPINDLES[$('spindle').value];            // undefined for "other"
+    const maxRpm = sp ? sp.maxRpm : num('max-rpm');
+    const maxPower = sp ? NaN : num('max-power'), maxTorque = sp ? NaN : num('max-torque');
     if (maxRpm <= 0 || maxPower <= 0 || maxTorque <= 0) errs.push('Spindle limits must be above zero, or blank.');
     const askedRpm = rpm, capped = rpm > maxRpm;
     if (capped) {                                       // keep chip load, lower speed and feed together
@@ -549,6 +575,10 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
     if (!(eff > 0 && eff <= 100)) errs.push('Drive efficiency must be above 0 and at most 100 %.');
     const motor = power / (eff / 100);
     const torque = hp * HP_RPM_PER_FTLB / rpm * (metric ? NM_PER_FTLB : 1);
+    const kwUnit = metric ? 1 : 1 / KW_PER_HP;           // kW → display power
+    const availCont = sp ? availableKw(sp, sp.cont, rpm) * kwUnit : NaN;
+    const availS3 = sp ? availableKw(sp, sp.s3, rpm) * kwUnit : NaN;
+    const contLoad = motor / availCont, s3Load = motor / availS3;
     const pLoad = motor / maxPower, tLoad = torque / maxTorque;
 
     const ok = errs.length === 0;
@@ -567,6 +597,9 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
     $('r-torque').textContent = ok ? fmtFixed(torque, 2) : '–';
     $('r-hex').textContent = ok ? fmtSig(fz * thin, 4) : '–';
     $('r-mult').textContent = ok ? fmtFixed(1 / thin, 2) : '–';
+    $('r-avail').textContent = ok ? `${fmtFixed(availCont, 1)} / ${fmtFixed(availS3, 1)}` : '–';
+    $('r-cont').textContent = ok ? fmtFixed(contLoad * 100, 0) : '–';
+    $('r-s3').textContent = ok ? fmtFixed(s3Load * 100, 0) : '–';
     $('r-pload').textContent = ok ? fmtFixed(pLoad * 100, 0) : '–';
     $('r-tload').textContent = ok ? fmtFixed(tLoad * 100, 0) : '–';
     $('row-pload').classList.toggle('hidden', !(maxPower > 0));
@@ -577,12 +610,20 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
     if (ok) {
       const u = k => UNITS[k][metric ? 1 : 0];
       if (capped) warns.push(`RPM capped at ${fmtFixed(maxRpm, 0)}; the cut asks for ${fmtFixed(askedRpm, 0)}. Feed is lowered to keep the chip load.`);
+      const drop = load => Math.ceil((1 - 1 / load) * 100);
+      if (s3Load > 1) {
+        warns.push(`Too heavy for this spindle: needs ${fmtSig(motor, 3)} ${u('power')} of motor power, and only ${fmtSig(availS3, 3)} is available short-term at this RPM. Material removal rate must drop by at least ${drop(s3Load)}%.`);
+      } else if (contLoad > 1) {
+        warns.push(`Over the continuous rating, within the short-term one. Fine for about 25% of each cycle; for long cuts, lower the material removal rate by at least ${drop(contLoad)}%.`);
+      }
+      if (contLoad > 1 && rpm >= sp.switchRpm && rpm < sp.fullRpm)
+        warns.push('This spindle has reduced torque from 3,000 to 4,000 RPM. Running just below 3,000 or above 4,000 gives full power.');
       const over = Math.max(pLoad > 1 ? pLoad : 0, tLoad > 1 ? tLoad : 0);
       if (over) {
         const parts = [];
         if (pLoad > 1) parts.push(`${fmtSig(motor, 3)} ${u('power')} of motor power (rated ${fmtSig(maxPower, 3)})`);
         if (tLoad > 1) parts.push(`${fmtSig(torque, 3)} ${u('torque')} of torque (maximum ${fmtSig(maxTorque, 3)})`);
-        warns.push(`Too heavy for this spindle: needs ${parts.join(' and ')}. Material removal rate must drop by at least ${Math.ceil((1 - 1 / over) * 100)}% at this RPM.`);
+        warns.push(`Too heavy for this spindle: needs ${parts.join(' and ')}. Material removal rate must drop by at least ${drop(over)}% at this RPM.`);
       }
       if (comp && 1 / thin > 3) warns.push('Chip thinning more than triples the feed here. Check it against the tool maker’s maximum feed per tooth.');
     }
@@ -913,6 +954,11 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
 
   // ---------- wiring ----------
   const cutIds = Object.keys(CUT_DEFAULTS), finIds = Object.keys(FIN_DEFAULTS);
+  // Direct drive loses about 5%, other drives more. Swap the default unless it has been edited. Runs before computeCut.
+  $('spindle').addEventListener('input', () => {
+    const [from, to] = $('spindle').value === 'other' ? [95, 85] : [85, 95];
+    if (num('efficiency') === from) $('efficiency').value = to;
+  });
   let beforeSwitch = null;
   $('cut-mode').addEventListener('input', () => { beforeSwitch = lastCut; });   // runs before computeCut below
   cutIds.forEach(id => $(id).addEventListener('input', computeCut));
