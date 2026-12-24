@@ -544,7 +544,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
     smartsm1370: { maxRpm: 6000, eff: 80,
       low: { toRpm: 1000, cont: { nm: 567, kw: 22 }, peak: { nm: 670.1, kw: 26 }, peakName: '30 min', peakUse: 'about 30 minutes at a time' },
       cont: { nm: 140.1, kw: 22 }, peak: { nm: 165.6, kw: 26 }, peakName: '30 min', peakUse: 'about 30 minutes at a time',
-      note: 'FANUC αiI 22/7000 motor with low and high ranges, treated as a gear drive. Continuous: 22 kW (29.5 hp); 30-minute rating: 26 kW (34.9 hp). Low range, up to 1,000 RPM: 567 N·m (418.2 ft·lbf) continuous, 670.1 N·m (494.2 ft·lbf) for 30 minutes. High range: 140.1 N·m (103.3 ft·lbf) continuous, 165.6 N·m (122.1 ft·lbf) for 30 minutes. The higher S3-25% rating (35 kW) is not used. The load is checked against the curve at your RPM. Full power is available from 371 to 1,000 RPM and from 1,500 to 6,000 RPM.' },
+      note: 'Gear drive with low and high ranges (FANUC αiI 22/7000 motor). Continuous: 22 kW (29.5 hp); 30-minute rating: 26 kW (34.9 hp). Low range, up to 1,000 RPM: 567 N·m (418.2 ft·lbf) continuous, 670.1 N·m (494.2 ft·lbf) for 30 minutes. High range: 140.1 N·m (103.3 ft·lbf) continuous, 165.6 N·m (122.1 ft·lbf) for 30 minutes. The higher S3-25% rating (35 kW) is not used. The load is checked against the curve at your RPM. Full power is available from 371 to 1,000 RPM and from 1,500 to 6,000 RPM.' },
   };
   const OTHER_EFF = 85;
   const defaultEff = key => SPINDLES[key] ? SPINDLES[key].eff : OTHER_EFF;

@@ -74,7 +74,7 @@ The results show the load against both ratings, with a warning when either is ex
 - **Heller HF5500:** full power is available from about 1,900 RPM to 13,000 RPM.
 - **Kitamura Bridge 6G:** full power is available from 652 RPM to 12,000 RPM.
 - **OKK VM76R:** two windings change over at 1,200 RPM, and the short-term rating changes from 10 to 30 minutes there. Full power is available from 2,000 to 7,000 RPM, then falls in a straight line to 15 kW continuous and 18 kW for 30 minutes at 12,000 RPM. The higher 25% ED and 50% ED torque ratings are not used.
-- **SMART SM1370-50:** the low and high ranges change over at 1,000 RPM. Full power is available from 371 to 1,000 RPM and from 1,500 to 6,000 RPM; in between it drops to about 14.7 kW continuous and 17.3 kW for 30 minutes. The gear drive is inferred from the roughly 4:1 torque ratio between the ranges. The higher S3-25% rating (35 kW) is not used.
+- **SMART SM1370-50:** the low and high ranges change over at 1,000 RPM. Full power is available from 371 to 1,000 RPM and from 1,500 to 6,000 RPM; in between it drops to about 14.7 kW continuous and 17.3 kW for 30 minutes. The higher S3-25% rating (35 kW) is not used.
 
 Choose **Other** to enter a maximum speed, rated motor power and maximum torque instead; blank fields are not checked. Those limits approximate a spindle as constant torque, then constant power, so a real curve may dip below them.
 
