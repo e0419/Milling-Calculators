@@ -12,9 +12,9 @@ Open `index.html` in any modern browser. Values update as you type. The **Inch /
 
 ## Speeds & feeds
 
-Inputs: cutter profile, cutter diameter, effective teeth, axial depth and radial width of cut, workpiece material, plus either surface speed and chip load, or spindle speed and feed rate.
+Inputs: cutter profile, cutter diameter, effective teeth, axial depth and radial width of cut, workpiece material, plus either surface speed and chip load, or spindle speed and feed rate. Chip thinning compensation and spindle limits are optional.
 
-Results: spindle speed, feed rate, material removal rate, net cutting power and estimated motor power. When solving from spindle speed and feed, it also shows the resulting surface speed and chip load.
+Results: spindle speed, feed rate, material removal rate, net cutting power, estimated motor power, spindle torque and maximum chip thickness. When solving from spindle speed and feed, it also shows the resulting surface speed and chip load.
 
 | Quantity | Formula |
 |---|---|
@@ -23,6 +23,7 @@ Results: spindle speed, feed rate, material removal rate, net cutting power and 
 | Material removal rate | `axial depth × radial width × feed` |
 | Net cutting power | `MRR (in³/min) × unit horsepower`, shown in kW in metric mode |
 | Motor power | `net power ÷ drive efficiency` |
+| Spindle torque | `net power (hp) × 5252 ÷ RPM` in ft·lbf, shown in N·m in metric mode |
 
 **Effective diameter.** A ball-nose or corner-radius tool cutting shallower than its corner radius `r` cuts at a smaller diameter:
 
@@ -31,6 +32,18 @@ Deff = D − 2r + 2·√(aₚ·(2r − aₚ))
 ```
 
 You can also enter a custom effective diameter directly.
+
+**Chip thinning.** Below half-diameter radial engagement, or when a rounded tool cuts shallower than its corner radius, the thickest part of the chip is thinner than the feed per tooth:
+
+```
+Radial factor      = 2·√(x·(1 − x)),  x = aₑ ÷ Deff    (1 when x ≥ 0.5)
+Axial factor       = 2·√(y·(1 − y)),  y = aₚ ÷ 2r      (1 when aₚ ≥ r)
+Max chip thickness = feed per tooth × radial factor × axial factor
+```
+
+The maximum chip thickness is always shown. Set **Chip thinning** to **Compensate** to treat the chip load you enter as the chip thickness to hold; the feed is raised to match. A custom effective diameter gets the radial factor only. Lead-angle thinning on face mills is not included.
+
+**Spindle limits.** Enter any of maximum spindle speed, rated motor power and maximum spindle torque. The defaults are 15,000 RPM and 20 hp, with no torque limit; blank fields are not checked. Above the maximum speed, RPM is capped and the feed drops with it so chip load stays the same. If the cut needs more power or torque than the machine has, a warning says how much the material removal rate must drop. The power and torque limits together approximate the spindle curve (constant torque, then constant power); a real curve may dip below that at the ends.
 
 **Material** sets the unit horsepower used for the power estimate. Pick one of the materials below, or choose **Custom unit horsepower** to type your own value (always in hp per in³/min, in both unit modes):
 
@@ -46,7 +59,7 @@ You can also enter a custom effective diameter directly.
 
 These are milling averages. Handbook values assume sharp tools. Tool geometry, chip load, hardness and wear all change real power.
 
-MRR assumes a rectangular cut section, so profile cuts, variable engagement and chip thinning will change the estimate.
+MRR assumes a rectangular cut section, so profile cuts and variable engagement will change the estimate. Very thin chips also take more power per volume than the table values assume.
 
 ## Cusp height
 
