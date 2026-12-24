@@ -38,10 +38,13 @@ You can also enter a custom effective diameter directly.
 ```
 Radial factor      = 2·√(x·(1 − x)),  x = aₑ ÷ Deff    (1 when x ≥ 0.5)
 Axial factor       = 2·√(y·(1 − y)),  y = aₚ ÷ 2r      (1 when aₚ ≥ r)
-Max chip thickness = feed per tooth × radial factor × axial factor
+Lead factor        = sin(lead angle)                   (high feed / face mill only)
+Max chip thickness = feed per tooth × radial factor × axial or lead factor
 ```
 
-The maximum chip thickness is always shown. Set **Chip thinning** to **Compensate** to treat the chip load you enter as the chip thickness to hold; the feed is raised to match. A custom effective diameter gets the radial factor only. Lead-angle thinning on face mills is not included.
+The maximum chip thickness is always shown. Set **Chip thinning** to **Compensate** to treat the chip load you enter as the chip thickness to hold; the feed is raised to match. A custom effective diameter gets the radial factor only.
+
+**High feed / face mill.** This profile adds a lead angle, measured from the machined face: usually 10–15° for high feed, 45° for a common face mill and 90° for a square shoulder. Some catalogs measure from the other side and call a square shoulder 0°; for those, enter 90 minus the listed number. The cut must stay on the insert's straight angled edge. Enter the maker's effective diameter if it lists one. Power and torque are averages: upward thrust, insert entry shock and wear are not included.
 
 **Spindle limits.** Seven spindles are built in and checked against their torque curves at the RPM in use. The Takumi is the default.
 
