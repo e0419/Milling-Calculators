@@ -49,15 +49,15 @@ The maximum chip thickness is always shown. Set **Chip thinning** to **Compensat
 
 | Material | Source basis | hp/(in³/min) |
 |---|---|---|
-| A36 mild steel | Handbook · carbon steel, 85–200 HB | 1.10 |
-| 6061 aluminum | Handbook · aluminum alloys | 0.32 |
+| A36 mild steel | Handbook · carbon steel, 85–200 HB | 0.88 |
+| 6061 aluminum | Handbook · aluminum alloys | 0.256 |
 | 65-45-12 ductile iron | TMX · ductile iron | 0.80 |
 | Gray cast iron | TMX · cast iron below 200 HB | 0.67 |
-| 304 / 316 stainless | Handbook · stainless, 135–275 HB | 1.40 |
-| Steel, 35–40 HRC | Handbook · carbon, alloy, and tool steels | 1.50 |
+| 304 / 316 stainless | Handbook · stainless, 135–275 HB | 1.12 |
+| Steel, 35–40 HRC | Handbook · carbon, alloy, and tool steels | 1.20 |
 | Brass | TMX · general brass | 0.33 |
 
-These are milling averages. Handbook values assume sharp tools. Tool geometry, chip load, hardness and wear all change real power.
+These are milling averages for power at the cutter; drive efficiency is applied afterwards. Handbook values assume sharp tools. The Handbook lists motor power for an 80% efficient machine, so its values are multiplied by 0.8 here. TMX values are used as listed. Tool geometry, chip load, hardness and wear all change real power.
 
 MRR assumes a rectangular cut section, so profile cuts and variable engagement will change the estimate. Very thin chips also take more power per volume than the table values assume.
 
@@ -82,6 +82,7 @@ On a slope, each pass is placed tangent to the surface and the neighbouring tool
 ## Sources
 
 - [Machining Data Handbook, via Cutting Tool Engineering](https://ctemag.com/articles/new-mill/)
+- [Efficiency basis of the Handbook values, Cutting Tool Engineering](https://ctemag.com/articles/face/)
 - [TMX Cutting Tools milling catalog](https://kar.ca/pdf/catalog/en/2015_TMXCTCatalogIndexableRound_LoRes.pdf#page=71)
 - [Sandvik Coromant milling formulas](https://www.sandvik.coromant.com/en-gb/knowledge/machining-formulas-definitions/milling-formulas-definitions)
 - [HKUST cusp height and stepover geometry](https://mdmf.hkust.edu.hk/sites/default/files/2021-10/Machining%20Technology%20Seminar.pdf#page=11)

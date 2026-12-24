@@ -218,7 +218,7 @@
               <div class="field"><label for="efficiency">Drive efficiency</label>
                 <div class="box"><input id="efficiency" type="number" min="0" max="100" step="any"><span class="u">%</span></div></div>
             </div>
-            <p class="note">The material sets the unit horsepower used for power. Choose <b>Custom</b> to enter your own value, always in hp per in³/min in both unit modes.</p>
+            <p class="note">The material sets the unit horsepower used for power. Choose <b>Custom</b> to enter your own value, always in hp per in³/min in both unit modes. It means power at the cutter, before drive losses.</p>
             <details class="sub">
               <summary>Unit horsepower by material</summary>
               <div class="body">
@@ -227,9 +227,10 @@
                   <thead><tr><th>Material</th><th>Source basis</th><th>hp/(in³/min)</th></tr></thead>
                   <tbody id="mat-body"></tbody>
                 </table>
-                <p class="note">Milling averages. Handbook values assume sharp tools.</p>
+                <p class="note">Milling averages, as power at the cutter. Handbook values assume sharp tools and are listed there as motor power at 80% efficiency, so they are multiplied by 0.8 here.</p>
                 <div class="src">
                   <a href="https://ctemag.com/articles/new-mill/" target="_blank" rel="noopener">Machining Data Handbook, via Cutting Tool Engineering</a>
+                  <a href="https://ctemag.com/articles/face/" target="_blank" rel="noopener">Efficiency basis of the Handbook values, Cutting Tool Engineering</a>
                   <a href="https://kar.ca/pdf/catalog/en/2015_TMXCTCatalogIndexableRound_LoRes.pdf#page=71" target="_blank" rel="noopener">TMX Cutting Tools milling catalog</a>
                 </div>
               </div>
@@ -372,7 +373,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
   // Defaults are stored in inch units.
   const CUT_DEFAULTS = { 'cut-tool': 'nominal', 'cut-diameter': 0.5, 'cut-radius': 0.03, 'effective': 0.4,
     'cut-mode': 'forward', 'teeth': 4, 'surface': 500, 'chip': 0.003, 'rpm': 3820, 'feed': 45.84,
-    'depth': 0.25, 'width': 0.2, 'material': 'a36', 'unit-hp': 1.10, 'efficiency': 85,
+    'depth': 0.25, 'width': 0.2, 'material': 'a36', 'unit-hp': 0.88, 'efficiency': 85,
     'thinning': 'off', 'max-rpm': 15000, 'max-power': 20, 'max-torque': '' };
   const FIN_DEFAULTS = { 'finish-tool': 'ball', 'finish-diameter': 0.5, 'finish-radius': 0.03, 'slope': 0,
     'finish-mode': 'spacing', 'direction': 'xy', 'spacing': 0.02, 'height': 0.0002 };
@@ -392,19 +393,22 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
     torque: ['ft·lbf', 'N·m'],
   };
 
-  // [key, name, source basis, unit hp in hp/(in³/min)]
+  // [key, name, source basis, unit hp at the cutter in hp/(in³/min)]
+  // The Handbook lists motor power for an 80 % efficient machine (1.1, 0.32, 1.4, 1.5), so those are × 0.8 here.
+  // TMX values are spindle power and are used as listed.
   const MATERIALS = [
-    ['a36', 'A36 mild steel', 'Handbook · carbon steel, 85–200 HB', 1.10],
-    ['6061', '6061 aluminum', 'Handbook · aluminum alloys', 0.32],
+    ['a36', 'A36 mild steel', 'Handbook · carbon steel, 85–200 HB', 0.88],
+    ['6061', '6061 aluminum', 'Handbook · aluminum alloys', 0.256],
     ['ductile', '65-45-12 ductile iron', 'TMX · ductile iron', 0.80],
     ['gray', 'Gray cast iron', 'TMX · cast iron below 200 HB', 0.67],
-    ['stainless', '304 / 316 stainless', 'Handbook · stainless, 135–275 HB', 1.40],
-    ['hardened', 'Steel, 35–40 HRC', 'Handbook · carbon, alloy, and tool steels', 1.50],
+    ['stainless', '304 / 316 stainless', 'Handbook · stainless, 135–275 HB', 1.12],
+    ['hardened', 'Steel, 35–40 HRC', 'Handbook · carbon, alloy, and tool steels', 1.20],
     ['brass', 'Brass', 'TMX · general brass', 0.33],
   ];
   const MAT_HP = Object.fromEntries(MATERIALS.map(([k, , , v]) => [k, v]));
 
   // ---------- formatting ----------
+  const fmtHp = v => v.toFixed(Math.abs(v * 100 - Math.round(v * 100)) < 1e-6 ? 2 : 3);
   const fmtFixed = (v, d) => Number.isFinite(v) ? v.toLocaleString('en-US', { maximumFractionDigits: d }) : '–';
   const fmtSig = (v, s = 4) => {
     if (!Number.isFinite(v)) return '–';
@@ -556,7 +560,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
     $('r-deff').textContent = Number.isFinite(Deff) && Deff > 0 ? fmtSig(Deff, 5) : '–';
     $('r-sfm').textContent = ok ? fmtFixed(vc, 1) : '–';
     $('r-chip').textContent = ok ? fmtSig(fz, 4) : '–';
-    $('r-uhp').textContent = uhp >= 0 ? uhp.toFixed(2) : '–';
+    $('r-uhp').textContent = uhp >= 0 ? fmtHp(uhp) : '–';
     $('cut-err').classList.toggle('hidden', ok);
     $('cut-err').textContent = errs[0] || '';
 
@@ -600,7 +604,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
     $('material').innerHTML = MATERIALS.map(([k, m]) => `<option value="${k}">${m}</option>`).join('')
       + '<option value="custom">Custom unit horsepower</option>';
     $('mat-body').innerHTML = MATERIALS.map(([k, m, s, v]) =>
-      `<tr><td>${m}</td><td>${s}</td><td><button type="button" class="mv" data-k="${k}">${v.toFixed(2)}</button></td></tr>`).join('');
+      `<tr><td>${m}</td><td>${s}</td><td><button type="button" class="mv" data-k="${k}">${fmtHp(v)}</button></td></tr>`).join('');
     // Clicking a table value selects that material.
     $('mat-body').addEventListener('click', e => {
       const b = e.target.closest('.mv'); if (!b) return;
@@ -609,7 +613,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
     });
     // Switching to Custom starts from the last material's value so it can be tweaked.
     $('material').addEventListener('input', () => {
-      if ($('material').value === 'custom') { $('unit-hp').value = MAT_HP[lastMat].toFixed(2); computeCut(); }
+      if ($('material').value === 'custom') { $('unit-hp').value = fmtHp(MAT_HP[lastMat]); computeCut(); }
     });
   }
 
