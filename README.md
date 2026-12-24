@@ -43,7 +43,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor
 
 The maximum chip thickness is always shown. Set **Chip thinning** to **Compensate** to treat the chip load you enter as the chip thickness to hold; the feed is raised to match. A custom effective diameter gets the radial factor only. Lead-angle thinning on face mills is not included.
 
-**Spindle limits.** Four spindles are built in and checked against their torque curves at the RPM in use. The Takumi is the default.
+**Spindle limits.** Five spindles are built in and checked against their torque curves at the RPM in use. The Takumi is the default.
 
 | Spindle | Drive | Rating | Power | Peak torque |
 |---|---|---|---|---|
@@ -55,6 +55,8 @@ The maximum chip thickness is always shown. Set **Chip thinning** to **Compensat
 | | | 15 minutes | 15 kW (20 hp) | 198.9 N·m (146.7 ft·lbf) |
 | Heller HF5500 13000 RPM HSK100 (HSU-SC100) | Direct | Continuous | 35 kW (46.9 hp) | 180 N·m (132.8 ft·lbf) |
 | | | S6-40% (about 40% of each cycle) | 45 kW (60.3 hp) | 228 N·m (168.2 ft·lbf) |
+| Kitamura Bridge 6G 12000 RPM CT50 | Gear | Continuous | 22 kW (29.5 hp) | 322.3 N·m (237.7 ft·lbf) |
+| | | 15 minutes | 40 kW (53.6 hp) | 585.9 N·m (432.1 ft·lbf) |
 
 The results show the load against both ratings, with a warning when either is exceeded.
 
@@ -62,10 +64,11 @@ The results show the load against both ratings, with a warning when either is ex
 - **Hurco VM20i/VM30i:** power falls in a straight line above 9,000 RPM, to about 8.7 kW continuous and 12.5 kW for 1 minute at 12,000 RPM. Those end values are read from the chart.
 - **Hurco VMX6030i:** power falls in a straight line above 7,200 RPM, to about 3.6 kW continuous and 5.9 kW for 15 minutes at 12,000 RPM. Those end values are read from the chart. Its 1-minute rating of 18 kW (24 hp) is not used.
 - **Heller HF5500:** full power is available from about 1,900 RPM to 13,000 RPM.
+- **Kitamura Bridge 6G:** full power is available from 652 RPM to 12,000 RPM.
 
 Choose **Other** to enter a maximum speed, rated motor power and maximum torque instead; blank fields are not checked. Those limits approximate a spindle as constant torque, then constant power, so a real curve may dip below them.
 
-In every case RPM is capped at the maximum speed and the feed drops with it, so chip load stays the same. Drive efficiency defaults to 95% for the Takumi and Heller direct drives, 90% for the Hurco belt drives and 85% for other spindles.
+In every case RPM is capped at the maximum speed and the feed drops with it, so chip load stays the same. Drive efficiency defaults to 95% for the Takumi and Heller direct drives, 90% for the Hurco belt drives, 80% for the Kitamura gear drive and 85% for other spindles.
 
 **Material** sets the unit horsepower used for the power estimate. Pick one of the materials below, or choose **Custom unit horsepower** to type your own value (always in hp per in³/min, in both unit modes):
 
