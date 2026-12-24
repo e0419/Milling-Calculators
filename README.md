@@ -105,9 +105,9 @@ MRR assumes a rectangular cut section, so profile cuts and variable engagement w
 
 ## Drilling
 
-Inputs: drill type, drill diameter, effective flutes, tip angle, optional existing hole, full-diameter depth, material, plus either surface speed and feed per flute, or spindle speed and feed rate. The spindle, its limits and drive efficiency are shared with Speeds & feeds. **Show torque curve** marks the drill on that spindle's curves.
+Inputs: drill type, drill diameter, effective flutes, tip angle, optional existing hole, full-diameter depth, material, plus either surface speed and feed per revolution, or spindle speed and feed rate. The spindle, its limits and drive efficiency are shared with Speeds & feeds. **Show torque curve** marks the drill on that spindle's curves.
 
-Results: spindle speed, feed rate, feed per revolution, material removal rate, power, drill torque, spindle load, depth-to-diameter ratio, tip length, total Z depth to program and time in the cut.
+Results: spindle speed, feed rate, feed per flute, material removal rate, power, drill torque, spindle load, depth-to-diameter ratio, tip length, total Z depth to program and time in the cut.
 
 The drill type fills in the flutes and tip angle, and both can be changed:
 
@@ -119,7 +119,8 @@ The drill type fills in the flutes and tip angle, and both can be changed:
 
 | Quantity | Formula |
 |---|---|
-| Feed per revolution | `flutes × feed per flute` |
+| Feed rate | `RPM × feed per revolution` |
+| Feed per flute | `feed per revolution ÷ effective flutes` |
 | Material removal rate | `π/4 × (drill diameter² − existing hole²) × feed rate` |
 | Net cutting power | `MRR (in³/min) × drilling unit horsepower` |
 | Tip length | `drill radius ÷ tan(tip angle ÷ 2)` |

@@ -373,13 +373,13 @@ Max chip thickness = feed per tooth × radial factor × axial or lead factor</co
             <div class="box"><input id="drill-pilot" type="number" min="0" step="any" placeholder="None"><span class="u" data-u="len"></span></div></div>
           <div class="field"><label for="drill-mode">Solve from</label>
             <div class="box"><select id="drill-mode">
-              <option value="forward">Surface speed &amp; feed per flute</option>
+              <option value="forward">Surface speed &amp; feed per rev</option>
               <option value="reverse">Spindle speed &amp; feed rate</option>
             </select></div></div>
           <div class="field" id="f-drill-surface"><label for="drill-surface">Surface speed</label>
             <div class="box"><input id="drill-surface" type="number" min="0" step="any"><span class="u" data-u="speed"></span></div></div>
-          <div class="field" id="f-drill-chip"><label for="drill-chip">Feed per flute</label>
-            <div class="box"><input id="drill-chip" type="number" min="0" step="any"><span class="u" data-u="flute"></span></div></div>
+          <div class="field" id="f-drill-fpr"><label for="drill-fpr">Feed per revolution</label>
+            <div class="box"><input id="drill-fpr" type="number" min="0" step="any"><span class="u" data-u="rev"></span></div></div>
           <div class="field hidden" id="f-drill-rpm"><label for="drill-rpm">Spindle speed</label>
             <div class="box"><input id="drill-rpm" type="number" min="0" step="any"><span class="u">RPM</span></div></div>
           <div class="field hidden" id="f-drill-feed"><label for="drill-feed">Feed rate</label>
@@ -406,7 +406,7 @@ Max chip thickness = feed per tooth × radial factor × axial or lead factor</co
           <div class="tile"><div class="k">Net cutting power</div><div class="v"><span id="d-power">–</span><small data-u="power"></small></div></div>
         </div>
         <div class="rows">
-          <div class="row"><span>Feed per revolution</span><b><span id="d-rev">–</span> <small data-u="rev"></small></b></div>
+          <div class="row hidden" id="row-d-rev"><span>Feed per revolution</span><b><span id="d-rev">–</span> <small data-u="rev"></small></b></div>
           <div class="row"><span>Estimated motor power</span><b><span id="d-motor">–</span> <small data-u="power"></small></b></div>
           <div class="row hidden" id="row-d-avail"><span>Available at this RPM (cont. / short-term)</span><b><span id="d-avail">–</span> <small data-u="power"></small></b></div>
           <div class="row hidden" id="row-d-cont"><span>Continuous load</span><b><span id="d-cont">–</span> <small>%</small></b></div>
@@ -415,7 +415,7 @@ Max chip thickness = feed per tooth × radial factor × axial or lead factor</co
           <div class="row"><span>Drill torque</span><b><span id="d-torque">–</span> <small data-u="torque"></small></b></div>
           <div class="row hidden" id="row-d-tload"><span>Spindle torque used</span><b><span id="d-tload">–</span> <small>% of maximum</small></b></div>
           <div class="row hidden" id="row-d-sfm"><span>Surface speed</span><b><span id="d-sfm">–</span> <small data-u="speed"></small></b></div>
-          <div class="row hidden" id="row-d-chip"><span>Feed per flute</span><b><span id="d-chip">–</span> <small data-u="flute"></small></b></div>
+          <div class="row"><span>Feed per flute</span><b><span id="d-chip">–</span> <small data-u="flute"></small></b></div>
           <div class="row"><span>Hole depth ÷ diameter</span><b><span id="d-ratio">–</span> <small>× D</small></b></div>
           <div class="row"><span>Tip length</span><b><span id="d-tip">–</span> <small data-u="len"></small></b></div>
           <div class="row"><span>Total Z depth to program</span><b><span id="d-z">–</span> <small data-u="len"></small></b></div>
@@ -430,16 +430,16 @@ Max chip thickness = feed per tooth × radial factor × axial or lead factor</co
     <details class="wide">
       <summary>Drilling formulas and assumptions</summary>
       <div class="body">
-        <code class="formula">RPM       = surface speed ÷ (π × drill diameter)         [matching units]
-Feed/rev  = flutes × feed per flute
-Feed rate = RPM × feed per revolution
-MRR       = π/4 × (drill diameter² − existing hole²) × feed rate
-Net power = MRR (in³/min) × drilling unit horsepower     [kW in metric: × 0.7457]
-Torque    = net power × 5252 ÷ RPM                       [ft·lbf from hp]
+        <code class="formula">RPM        = surface speed ÷ (π × drill diameter)         [matching units]
+Feed rate  = RPM × feed per revolution
+Feed/flute = feed per revolution ÷ effective flutes
+MRR        = π/4 × (drill diameter² − existing hole²) × feed rate
+Net power  = MRR (in³/min) × drilling unit horsepower     [kW in metric: × 0.7457]
+Torque     = net power × 5252 ÷ RPM                       [ft·lbf from hp]
 Tip length = drill radius ÷ tan(tip angle ÷ 2)
-Total Z   = full-diameter depth + tip length
-Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
-        <p>Drill catalogs usually list feed per revolution; divide it by the effective flutes to get feed per flute. Total Z is measured to the drill tip; for a through hole it is where the full diameter just reaches the far side, so add a breakthrough allowance. An indexable drill is treated as flat, so add the insert projection from its catalog if it matters. Time leaves out breakthrough, pecks and rapid moves. With an existing hole, the tip starts cutting at that hole's edge.</p>
+Total Z    = full-diameter depth + tip length
+Time       = (full-diameter depth + tip travel) ÷ feed rate</code>
+        <p>Effective flutes only set the feed per flute shown; feed rate, power and torque come from the feed per revolution. If a catalog lists feed per flute, multiply it by the effective flutes. Total Z is measured to the drill tip; for a through hole it is where the full diameter just reaches the far side, so add a breakthrough allowance. An indexable drill is treated as flat, so add the insert projection from its catalog if it matters. Time leaves out breakthrough, pecks and rapid moves. With an existing hole, the tip starts cutting at that hole's edge.</p>
         <p>Tip angle does not change power or torque here. Drilling thrust, side load from indexable drills, chip packing in deep holes and coolant are not included. Thrust can be the real limit for large drills, so check it against the machine's Z-axis rating.</p>
         <table class="mat" style="max-width:560px">
           <thead><tr><th>Material</th><th>Source basis</th><th>hp/(in³/min)</th></tr></thead>
@@ -546,18 +546,18 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
   // Starting values for each drill type; both can be overridden.
   const DRILL_TYPES = {
     carbide: { flutes: 2, tip: 140, note: '' },
-    indexable: { flutes: 1, tip: 180, note: 'The center and outer inserts share one revolution, so this counts as 1 flute: enter the catalog feed per revolution as the feed per flute.' },
+    indexable: { flutes: 1, tip: 180, note: 'The center and outer inserts share one revolution, so this counts as 1 flute.' },
     hss: { flutes: 2, tip: 118, note: 'HSS runs much slower than carbide, often about 80–110 SFM (25–35 m/min) in mild steel. Lower the surface speed to suit.' },
   };
   const DRILL_DEFAULTS = { 'drill-type': 'carbide', 'drill-tip': 140, 'drill-diameter': 0.5, 'drill-pilot': '', 'drill-flutes': 2, 'drill-mode': 'forward',
-    'drill-surface': 300, 'drill-chip': 0.004, 'drill-rpm': 2292, 'drill-feed': 18.34, 'drill-depth': 1,
+    'drill-surface': 300, 'drill-fpr': 0.008, 'drill-rpm': 2292, 'drill-feed': 18.34, 'drill-depth': 1,
     'drill-material': 'a36', 'drill-unit-hp': 0.83 };
 
   // How each length-like input converts between inch and metric.
   const CONV = { 'cut-diameter': MM, 'cut-radius': MM, 'effective': MM, 'chip': MM, 'feed': MM,
     'depth': MM, 'width': MM, 'surface': M_PER_FT, 'finish-diameter': MM, 'finish-radius': MM,
     'spacing': MM, 'height': MM, 'max-power': KW_PER_HP, 'max-torque': NM_PER_FTLB,
-    'drill-diameter': MM, 'drill-pilot': MM, 'drill-surface': M_PER_FT, 'drill-chip': MM, 'drill-feed': MM, 'drill-depth': MM };
+    'drill-diameter': MM, 'drill-pilot': MM, 'drill-surface': M_PER_FT, 'drill-fpr': MM, 'drill-feed': MM, 'drill-depth': MM };
 
   const UNITS = {
     len:   ['in', 'mm'],
@@ -611,7 +611,7 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
   };
   const fmtDefault = (id, v) => {
     if (metric && CONV[id]) return fmtInput(v * CONV[id]);
-    if (['cut-diameter','cut-radius','effective','depth','width','finish-diameter','finish-radius','chip','spacing','drill-diameter','drill-chip','drill-depth'].includes(id))
+    if (['cut-diameter','cut-radius','effective','depth','width','finish-diameter','finish-radius','chip','spacing','drill-diameter','drill-fpr','drill-depth'].includes(id))
       return v.toFixed(id === 'chip' || id === 'cut-radius' || id === 'finish-radius' || id === 'spacing' ? 3 : 3);
     if (id === 'unit-hp') return v.toFixed(2);
     return String(v);
@@ -883,8 +883,8 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
   function computeDrill() {
     const rev = $('drill-mode').value === 'reverse', mat = $('drill-material').value;
     $('drill-spindle').value = $('spindle').value;
-    for (const id of ['f-drill-surface', 'f-drill-chip']) $(id).classList.toggle('hidden', rev);
-    for (const id of ['f-drill-rpm', 'f-drill-feed', 'row-d-sfm', 'row-d-chip']) $(id).classList.toggle('hidden', !rev);
+    for (const id of ['f-drill-surface', 'f-drill-fpr']) $(id).classList.toggle('hidden', rev);
+    for (const id of ['f-drill-rpm', 'f-drill-feed', 'row-d-sfm', 'row-d-rev']) $(id).classList.toggle('hidden', !rev);
     $('f-drill-unit-hp').classList.toggle('hidden', mat !== 'custom');
     const note = DRILL_TYPES[$('drill-type').value].note;
     $('n-drill-type').textContent = note;
@@ -899,25 +899,25 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
     if (!(hole >= 0) || hole >= D) errs.push('The existing hole must be smaller than the drill.');
     if (!(z >= 1)) errs.push('Effective flutes must be at least 1.');
     if (!(tip > 0 && tip <= 180)) errs.push('Tip angle must be above 0° and at most 180°.');
-    let rpm, feed, vc, fz;
+    let rpm, feed, vc, fpr;                             // fpr: feed per revolution
     const circ = Math.PI * D, speedToLenPerMin = metric ? 1000 : 12;
     if (!rev) {
-      vc = num('drill-surface'); fz = num('drill-chip');
+      vc = num('drill-surface'); fpr = num('drill-fpr');
       if (!(vc > 0)) errs.push('Enter a surface speed above zero.');
-      if (!(fz > 0)) errs.push('Enter a feed per flute above zero.');
+      if (!(fpr > 0)) errs.push('Enter a feed per revolution above zero.');
       rpm = vc * speedToLenPerMin / circ;
-      feed = rpm * z * fz;
+      feed = rpm * fpr;
     } else {
       rpm = num('drill-rpm'); feed = num('drill-feed');
       if (!(rpm > 0)) errs.push('Enter a spindle speed above zero.');
       if (!(feed > 0)) errs.push('Enter a feed rate above zero.');
       vc = rpm * circ / speedToLenPerMin;
-      fz = feed / (rpm * z);
+      fpr = feed / rpm;
     }
     const askedRpm = rpm, capped = rpm > maxRpm;
-    if (capped) {                                       // keep feed per flute, lower speed and feed together
+    if (capped) {                                       // keep feed per revolution, lower speed and feed together
       rpm = maxRpm;
-      feed = rpm * z * fz;
+      feed = rpm * fpr;
       vc = rpm * circ / speedToLenPerMin;
       $('row-d-sfm').classList.remove('hidden');
     }
@@ -937,7 +937,7 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
     show('d-feed', fmtTile(feed));
     show('d-mrr', fmtTile(metric ? mrr / 1000 : mrr));
     show('d-power', fmtTile(power));
-    show('d-rev', fmtSig(fz * z, 4));
+    show('d-rev', fmtSig(fpr, 4));
     show('d-motor', fmtFixed(motor, 3));
     show('d-avail', `${fmtFixed(load.availCont, 1)} / ${fmtFixed(load.availS3, 1)}`);
     show('d-cont', fmtFixed(load.contLoad * 100, 0));
@@ -946,7 +946,7 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
     show('d-tload', fmtFixed(load.tLoad * 100, 0));
     show('d-torque', fmtFixed(torque, 2));
     show('d-sfm', fmtFixed(vc, 1));
-    show('d-chip', fmtSig(fz, 4));
+    show('d-chip', fmtSig(fpr / z, 4));
     show('d-ratio', fmtFixed(depth / D, 1));
     const slope = tip === 180 ? 0 : 1 / Math.tan(tip * Math.PI / 360);   // tip length per unit of radius
     const tipLen = D / 2 * slope;
@@ -961,12 +961,12 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
     $('drill-err').classList.toggle('hidden', ok);
     $('drill-err').textContent = errs[0] || '';
     const warns = !ok ? [] : [
-      ...(capped ? [`RPM capped at ${fmtFixed(maxRpm, 0)}; the drill asks for ${fmtFixed(askedRpm, 0)}. Feed is lowered to keep the feed per flute.`] : []),
+      ...(capped ? [`RPM capped at ${fmtFixed(maxRpm, 0)}; the drill asks for ${fmtFixed(askedRpm, 0)}. Feed is lowered to keep the feed per revolution.`] : []),
       ...load.warns];
     $('drill-warn').replaceChildren(...warns.map(w => {
       const d = document.createElement('div'); d.className = 'err'; d.textContent = w; return d;
     }));
-    lastDrill = ok ? { rpm, feed, vc, chip: fz, motorKw: metric ? motor : motor * KW_PER_HP } : null;
+    lastDrill = ok ? { rpm, feed, vc, fpr, motorKw: metric ? motor : motor * KW_PER_HP } : null;
     drillCurve.sync(!!sp);
     drillCurve.draw();
   }
@@ -1461,7 +1461,7 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
     if ($('drill-mode').value === 'reverse') {
       $('drill-rpm').value = String(Math.round(c.rpm)); $('drill-feed').value = fmtInput(c.feed);
     } else {
-      $('drill-surface').value = fmtInput(c.vc); $('drill-chip').value = fmtInput(c.chip);
+      $('drill-surface').value = fmtInput(c.vc); $('drill-fpr').value = fmtInput(c.fpr);
     }
   });
   $('drill-type').addEventListener('input', () => {    // runs before computeDrill
