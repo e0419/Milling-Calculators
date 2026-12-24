@@ -43,7 +43,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor
 
 The maximum chip thickness is always shown. Set **Chip thinning** to **Compensate** to treat the chip load you enter as the chip thickness to hold; the feed is raised to match. A custom effective diameter gets the radial factor only. Lead-angle thinning on face mills is not included.
 
-**Spindle limits.** Two spindles are built in and checked against their torque curves at the RPM in use. The Takumi is the default.
+**Spindle limits.** Three spindles are built in and checked at the RPM in use. The Takumi is the default.
 
 | Spindle | Drive | Rating | Power | Peak torque |
 |---|---|---|---|---|
@@ -51,15 +51,18 @@ The maximum chip thickness is always shown. Set **Chip thinning** to **Compensat
 | | | S3-25% (about 25% of each cycle) | 18.5 kW (24.8 hp) | 143.6 N·m (105.9 ft·lbf) |
 | Hurco VM20i/VM30i 12000 RPM CAT40 | Belt | Continuous | 11.2 kW (15 hp) | 61.4 N·m (45.3 ft·lbf) |
 | | | 1 minute | 15 kW (20 hp) | 82 N·m (60.4 ft·lbf) |
+| Hurco VMX6030i 12000 RPM CAT40 | Belt | Continuous | 11 kW (14.8 hp) | 116.7 N·m (86.1 ft·lbf) |
+| | | 15 minutes | 15 kW (20 hp) | 198.9 N·m (146.7 ft·lbf) |
 
 The results show the load against both ratings, with a warning when either is exceeded.
 
 - **Takumi:** from 3,000 to about 4,000 RPM torque is reduced and the spindle cannot reach full power. The 4,000 RPM corner is read from the chart.
-- **Hurco:** power falls in a straight line above 9,000 RPM, to about 8.7 kW continuous and 12.5 kW for 1 minute at 12,000 RPM. Those end values are read from the chart.
+- **Hurco VM20i/VM30i:** power falls in a straight line above 9,000 RPM, to about 8.7 kW continuous and 12.5 kW for 1 minute at 12,000 RPM. Those end values are read from the chart.
+- **Hurco VMX6030i:** built from its catalog ratings because no curve was found. Power is assumed constant up to 12,000 RPM, so the real spindle may have less in the middle or at the top of the range. Its 1-minute rating of 18 kW (24 hp) is not used.
 
 Choose **Other** to enter a maximum speed, rated motor power and maximum torque instead; blank fields are not checked. Those limits approximate a spindle as constant torque, then constant power, so a real curve may dip below them.
 
-In every case RPM is capped at the maximum speed and the feed drops with it, so chip load stays the same. Drive efficiency defaults to 95% for the Takumi direct drive, 90% for the Hurco belt drive and 85% for other spindles.
+In every case RPM is capped at the maximum speed and the feed drops with it, so chip load stays the same. Drive efficiency defaults to 95% for the Takumi direct drive, 90% for the Hurco belt drives and 85% for other spindles.
 
 **Material** sets the unit horsepower used for the power estimate. Pick one of the materials below, or choose **Custom unit horsepower** to type your own value (always in hp per in³/min, in both unit modes):
 
@@ -101,6 +104,7 @@ On a slope, each pass is placed tangent to the surface and the neighbouring tool
 - [Efficiency basis of the Handbook values, Cutting Tool Engineering](https://ctemag.com/articles/face/)
 - [TMX Cutting Tools milling catalog](https://kar.ca/pdf/catalog/en/2015_TMXCTCatalogIndexableRound_LoRes.pdf#page=71)
 - [Hurco VM30i power and torque curve, Stone Machinery](https://stonemachinery.com/wp-content/uploads/2021/06/Hurco-VM30i-Machine-Overview-Power-and-Capacity.pdf)
+- [Hurco VMX6030 spindle ratings, Hurco product catalog](https://cms.hurco.com/uploads/Hurco_Product_Catalog_1_48fa89a5ec.pdf#page=13)
 - [Sandvik Coromant milling formulas](https://www.sandvik.coromant.com/en-gb/knowledge/machining-formulas-definitions/milling-formulas-definitions)
 - [HKUST cusp height and stepover geometry](https://mdmf.hkust.edu.hk/sites/default/files/2021-10/Machining%20Technology%20Seminar.pdf#page=11)
 
