@@ -1,6 +1,6 @@
 # Milling Calculators
 
-A milling calculator that runs entirely in the browser: speeds and feeds, material removal rate, power, and finishing cusp height. It's a single HTML file with no dependencies.
+A milling calculator that runs entirely in the browser: speeds and feeds, drilling, material removal rate, power, and finishing cusp height. It's a single HTML file with no dependencies.
 
 ## Use it
 
@@ -101,6 +101,43 @@ These are milling averages for power at the cutter; drive efficiency is applied 
 
 MRR assumes a rectangular cut section, so profile cuts and variable engagement will change the estimate. Very thin chips also take more power per volume than the table values assume.
 
+## Drilling
+
+Inputs: drill type, drill diameter, effective flutes, tip angle, optional existing hole, full-diameter depth, material, plus either surface speed and feed per flute, or spindle speed and feed rate. The spindle, its limits and drive efficiency are shared with Speeds & feeds.
+
+Results: spindle speed, feed rate, feed per revolution, material removal rate, power, drill torque, spindle load, depth-to-diameter ratio, tip length, total Z depth to program and time in the cut.
+
+The drill type fills in the flutes and tip angle, and both can be changed:
+
+| Drill type | Effective flutes | Tip angle |
+|---|---|---|
+| Solid carbide (default) | 2 | 140° |
+| Indexable, two insert | 1 | 180° (flat) |
+| HSS twist drill | 2 | 118° |
+
+| Quantity | Formula |
+|---|---|
+| Feed per revolution | `flutes × feed per flute` |
+| Material removal rate | `π/4 × (drill diameter² − existing hole²) × feed rate` |
+| Net cutting power | `MRR (in³/min) × drilling unit horsepower` |
+| Tip length | `drill radius ÷ tan(tip angle ÷ 2)` |
+| Total Z depth | `full-diameter depth + tip length` |
+| Time in the cut | `(full-diameter depth + tip travel) ÷ feed rate` |
+
+Drilling uses its own unit horsepower, as power at the cutter with a sharp drill:
+
+| Material | Source basis | hp/(in³/min) |
+|---|---|---|
+| A36 mild steel | Carbon steel, 85–200 HB | 0.832 |
+| 6061 aluminum | Aluminum alloys, 30–150 HB | 0.128 |
+| 65-45-12 ductile iron | Cast irons, 110–190 HB | 0.768 |
+| Gray cast iron | Cast irons, 110–190 HB | 0.768 |
+| 304 / 316 stainless | Stainless, 135–275 HB | 0.896 |
+| Steel, 35–40 HRC | Steels, 35–40 HRC | 1.088 |
+| Brass | Copper alloys, 10–80 HRB | 0.384 |
+
+The source table lists motor power at 80% efficiency for dull HSS drills, so its values are divided by 1.25 and multiplied by 0.8. A worn drill takes about 25% more. Tip angle does not change power or torque here. Thrust, indexable side load, chip packing, coolant, breakthrough, pecks and rapid moves are not included.
+
 ## Cusp height
 
 Inputs: ball-nose or corner-radius tool, diameter, corner radius, and the surface slope across the passes. Spacing can be given as XY stepover, Z stepdown, or distance along the surface.
@@ -126,6 +163,8 @@ On a slope, each pass is placed tangent to the surface and the neighbouring tool
 - [TMX Cutting Tools milling catalog](https://kar.ca/pdf/catalog/en/2015_TMXCTCatalogIndexableRound_LoRes.pdf#page=71)
 - [Hurco VM30i power and torque curve, Stone Machinery](https://stonemachinery.com/wp-content/uploads/2021/06/Hurco-VM30i-Machine-Overview-Power-and-Capacity.pdf)
 - [Hurco VMX6030 spindle ratings, Hurco product catalog](https://cms.hurco.com/uploads/Hurco_Product_Catalog_1_48fa89a5ec.pdf#page=13)
+- [Drilling unit power table, Enerpac](https://www.enerpac.com/en-us/training/e/cutting-technology)
+- [Sandvik Coromant drilling formulas](https://www.sandvik.coromant.com/en-us/knowledge/machining-formulas-definitions/drilling-formulas-definitions)
 - [Sandvik Coromant milling formulas](https://www.sandvik.coromant.com/en-gb/knowledge/machining-formulas-definitions/milling-formulas-definitions)
 - [HKUST cusp height and stepover geometry](https://mdmf.hkust.edu.hk/sites/default/files/2021-10/Machining%20Technology%20Seminar.pdf#page=11)
 
