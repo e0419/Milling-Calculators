@@ -201,10 +201,10 @@
           <div class="body">
             <div class="field" style="margin-bottom:12px"><label for="spindle">Spindle</label>
               <div class="box"><select id="spindle">
-                <option value="ail8">FANUC αiL8/15000 direct drive</option>
+                <option value="ail8">Takumi 15000 RPM CT40</option>
                 <option value="other">Other (enter limits)</option>
               </select></div></div>
-            <p class="note" id="n-ail8">15,000 RPM. Continuous: 15 kW (20.1 hp), 95.5 N·m (70.4 ft·lbf). Short-term S3-25%: 18.5 kW (24.8 hp), 143.6 N·m (105.9 ft·lbf), for about 25% of each cycle. The load is checked against the curve at your RPM, including the reduced torque from 3,000 to 4,000 RPM.</p>
+            <p class="note" id="n-ail8">Direct drive, FANUC αiL8/15000 motor. Continuous: 15 kW (20.1 hp), 95.5 N·m (70.4 ft·lbf). Short-term S3-25%: 18.5 kW (24.8 hp), 143.6 N·m (105.9 ft·lbf), for about 25% of each cycle. The load is checked against the curve at your RPM, including the reduced torque from 3,000 to 4,000 RPM.</p>
             <div class="fields" id="f-limits">
               <div class="field"><label for="max-rpm">Maximum spindle speed</label>
                 <div class="box"><input id="max-rpm" type="number" min="0" step="any" placeholder="No limit"><span class="u">RPM</span></div></div>
@@ -290,7 +290,7 @@ Torque    = net power × 5252 ÷ RPM                       [ft·lbf from hp]</co
 Axial factor  = 2·√(y·(1 − y)),  y = aₚ ÷ 2r             [1 when aₚ ≥ r]
 Max chip thickness = feed per tooth × radial factor × axial factor</code>
         <p>With compensation on, the chip load you enter is the chip thickness to hold, and the feed per tooth is raised by 1 ÷ (radial × axial). A custom effective diameter gets the radial factor only, because its corner shape is unknown. Lead-angle thinning on face mills is not included.</p>
-        <p><b>Spindle limits.</b> The FANUC αiL8/15000 is checked against its published torque curve. Below 3,000 RPM it has constant torque, then constant power. From 3,000 RPM it switches to a lower torque that is constant to about 4,000 RPM, so it cannot reach full power in that band. The 4,000 RPM corner is read from the chart. For any other spindle, motor power is checked against the rated power, and torque at the spindle against the maximum torque. Together they approximate the usual spindle curve: constant torque at low speed, then constant power. A real curve may dip below that at the ends.</p>
+        <p><b>Spindle limits.</b> The Takumi 15000 RPM CT40 spindle (FANUC αiL8/15000 motor) is checked against its published torque curve. Below 3,000 RPM it has constant torque, then constant power. From 3,000 RPM it switches to a lower torque that is constant to about 4,000 RPM, so it cannot reach full power in that band. The 4,000 RPM corner is read from the chart. For any other spindle, motor power is checked against the rated power, and torque at the spindle against the maximum torque. Together they approximate the usual spindle curve: constant torque at low speed, then constant power. A real curve may dip below that at the ends.</p>
         <p><a href="https://www.sandvik.coromant.com/en-gb/knowledge/machining-formulas-definitions/milling-formulas-definitions" target="_blank" rel="noopener">Sandvik Coromant milling formulas</a></p>
       </div>
     </details>

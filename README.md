@@ -43,7 +43,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor
 
 The maximum chip thickness is always shown. Set **Chip thinning** to **Compensate** to treat the chip load you enter as the chip thickness to hold; the feed is raised to match. A custom effective diameter gets the radial factor only. Lead-angle thinning on face mills is not included.
 
-**Spindle limits.** The default spindle is a FANUC αiL8/15000 direct drive, checked against its torque curve at the RPM in use:
+**Spindle limits.** The default is a Takumi 15000 RPM CT40 spindle (direct drive, FANUC αiL8/15000 motor), checked against its torque curve at the RPM in use:
 
 | Rating | Power | Peak torque |
 |---|---|---|
@@ -54,7 +54,7 @@ The results show the load against both ratings, with a warning when either is ex
 
 Choose **Other** to enter a maximum speed, rated motor power and maximum torque instead; blank fields are not checked. Those limits approximate a spindle as constant torque, then constant power, so a real curve may dip below them.
 
-In both cases RPM is capped at the maximum speed and the feed drops with it, so chip load stays the same. Drive efficiency defaults to 95% for the FANUC direct drive and 85% for other spindles.
+In both cases RPM is capped at the maximum speed and the feed drops with it, so chip load stays the same. Drive efficiency defaults to 95% for the Takumi direct drive and 85% for other spindles.
 
 **Material** sets the unit horsepower used for the power estimate. Pick one of the materials below, or choose **Custom unit horsepower** to type your own value (always in hp per in³/min, in both unit modes):
 
