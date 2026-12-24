@@ -177,12 +177,16 @@
               <option value="nominal">Nominal diameter</option>
               <option value="ball">Ball nose</option>
               <option value="corner">Corner radius</option>
+              <option value="face">High feed / face mill</option>
               <option value="manual">Custom effective diameter</option>
             </select></div></div>
           <div class="field" id="f-cut-diameter"><label for="cut-diameter">Cutter diameter</label>
             <div class="box"><input id="cut-diameter" type="number" min="0" step="any"><span class="u" data-u="len"></span></div></div>
           <div class="field hidden" id="f-cut-radius"><label for="cut-radius">Corner radius</label>
             <div class="box"><input id="cut-radius" type="number" min="0" step="any"><span class="u" data-u="len"></span></div></div>
+          <div class="field hidden" id="f-lead"><label for="lead">Lead angle</label>
+            <div class="box"><input id="lead" type="number" min="0" max="90" step="any"><span class="u">°</span></div></div>
+          <p class="note hidden" id="n-lead" style="grid-column:1/-1;margin:0">Measured from the machined face: high feed is usually 10–15° (check your catalog), a common face mill 45°, a square shoulder 90°. If your catalog lists a square shoulder as 0°, enter 90 minus its number. Keep the axial depth within the insert's limit.</p>
           <div class="field hidden" id="f-effective"><label for="effective">Effective diameter</label>
             <div class="box"><input id="effective" type="number" min="0" step="any"><span class="u" data-u="len"></span></div></div>
           <div class="field"><label for="cut-mode">Solve from</label>
@@ -328,8 +332,9 @@ Torque    = net power × 5252 ÷ RPM                       [ft·lbf from hp]</co
         <p><b>Chip thinning.</b> Below half-diameter radial engagement, or when a rounded tool cuts shallower than its corner radius r, the thickest part of the chip is thinner than the feed per tooth:</p>
         <code class="formula">Radial factor = 2·√(x·(1 − x)),  x = aₑ ÷ Deff           [1 when x ≥ 0.5]
 Axial factor  = 2·√(y·(1 − y)),  y = aₚ ÷ 2r             [1 when aₚ ≥ r]
-Max chip thickness = feed per tooth × radial factor × axial factor</code>
-        <p>With compensation on, the chip load you enter is the chip thickness to hold, and the feed per tooth is raised by 1 ÷ (radial × axial). A custom effective diameter gets the radial factor only, because its corner shape is unknown. Lead-angle thinning on face mills is not included.</p>
+Lead factor   = sin(lead angle)                          [high feed / face mill only]
+Max chip thickness = feed per tooth × radial factor × axial or lead factor</code>
+        <p>With compensation on, the chip load you enter is the chip thickness to hold, and the feed per tooth is raised by 1 ÷ those factors. A custom effective diameter gets the radial factor only, because its corner shape is unknown. The lead angle is measured from the machined face and assumes the cut stays on the insert's straight angled edge. The cutter diameter is used as the effective diameter, so enter the maker's effective diameter if it lists one. Power and torque are averages: upward thrust, insert entry shock and wear are not included.</p>
         <p><b>Spindle limits.</b> Each built-in spindle is checked against its own curve at the RPM in use; press <b>Show torque curve</b> to see it. The curves are drawn from the published ratings: constant torque up to a base speed, then constant power, plus any winding change, gear change or high-speed power loss on the maker's chart. Corner and end points that are not printed as numbers are read from the chart. Sources: <a href="https://stonemachinery.com/wp-content/uploads/2021/06/Hurco-VM30i-Machine-Overview-Power-and-Capacity.pdf" target="_blank" rel="noopener">Hurco VM30i curve</a>, <a href="https://cms.hurco.com/uploads/Hurco_Product_Catalog_1_48fa89a5ec.pdf#page=13" target="_blank" rel="noopener">Hurco VMX6030i ratings</a>. For any other spindle, motor power is checked against the rated power, and torque against the maximum torque. A real curve may dip below that at the ends.</p>
         <p><a href="https://www.sandvik.coromant.com/en-gb/knowledge/machining-formulas-definitions/milling-formulas-definitions" target="_blank" rel="noopener">Sandvik Coromant milling formulas</a></p>
       </div>
@@ -421,7 +426,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
   let metric = false;
 
   // Defaults are stored in inch units.
-  const CUT_DEFAULTS = { 'cut-tool': 'nominal', 'cut-diameter': 0.5, 'cut-radius': 0.03, 'effective': 0.4,
+  const CUT_DEFAULTS = { 'cut-tool': 'nominal', 'cut-diameter': 0.5, 'cut-radius': 0.03, 'lead': 15, 'effective': 0.4,
     'cut-mode': 'forward', 'teeth': 4, 'surface': 500, 'chip': 0.003, 'rpm': 3820, 'feed': 45.84,
     'depth': 0.25, 'width': 0.2, 'material': 'a36', 'unit-hp': 0.88, 'spindle': 'ail8', 'drive': 'direct', 'efficiency': 95,
     'thinning': 'off', 'max-rpm': 15000, 'max-power': 20, 'max-torque': '' };
@@ -510,23 +515,27 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
   // =============== SPEEDS & FEEDS ===============
   function effectiveDiameter(tool, D, r, ap, manual) {
     if (tool === 'manual') return manual;
-    if (tool === 'nominal') return D;
+    if (tool === 'nominal' || tool === 'face') return D;
     const rr = tool === 'ball' ? D / 2 : r;
     if (!(ap > 0) || ap >= rr) return D;
     return D - 2 * rr + 2 * Math.sqrt(ap * (2 * rr - ap));
   }
 
   // Max chip thickness ÷ feed per tooth. Radial and axial (corner arc) factors share the form 2√(q(1−q)).
-  function thinningFactor(tool, D, r, ap, ae, Deff) {
+  // A straight angled edge (face) thins the chip by sin(lead angle) instead of the corner arc.
+  const leadFactor = (tool, lead) => tool === 'face' ? Math.sin(lead * Math.PI / 180) : 1;
+  function thinningFactor(tool, D, r, ap, ae, Deff, lead) {
     const f = q => q >= 0.5 ? 1 : 2 * Math.sqrt(q * (1 - q));
     const rr = tool === 'ball' ? D / 2 : tool === 'corner' ? r : 0;
-    return f(ae / Deff) * (rr > 0 ? f(ap / (2 * rr)) : 1);
+    return f(ae / Deff) * leadFactor(tool, lead) * (rr > 0 ? f(ap / (2 * rr)) : 1);
   }
 
   function syncCutVisibility() {
     const tool = $('cut-tool').value, rev = $('cut-mode').value === 'reverse';
     $('f-cut-diameter').classList.toggle('hidden', tool === 'manual');
     $('f-cut-radius').classList.toggle('hidden', tool !== 'corner');
+    $('f-lead').classList.toggle('hidden', tool !== 'face');
+    $('n-lead').classList.toggle('hidden', tool !== 'face');
     $('f-effective').classList.toggle('hidden', tool !== 'manual');
     $('f-surface').classList.toggle('hidden', rev);
     $('f-chip').classList.toggle('hidden', rev);
@@ -608,7 +617,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
   function computeCut() {
     syncCutVisibility();
     const tool = $('cut-tool').value, rev = $('cut-mode').value === 'reverse';
-    const D = num('cut-diameter'), r = num('cut-radius'), man = num('effective');
+    const D = num('cut-diameter'), r = num('cut-radius'), man = num('effective'), lead = num('lead');
     const z = num('teeth'), ap = num('depth'), ae = num('width');
     const mat = $('material').value;
     const uhp = mat === 'custom' ? num('unit-hp') : MAT_HP[mat], eff = num('efficiency');
@@ -616,11 +625,12 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
 
     if (tool !== 'manual' && !(D > 0)) errs.push('Enter a cutter diameter above zero.');
     if (tool === 'corner' && (!(r >= 0) || r > D / 2)) errs.push('Corner radius must be between 0 and half the cutter diameter.');
+    if (tool === 'face' && !(lead > 0 && lead <= 90)) errs.push('Lead angle must be above 0° and at most 90°.');
     if (tool === 'manual' && !(man > 0)) errs.push('Enter an effective diameter above zero.');
     if (!(z >= 1)) errs.push('Effective teeth must be at least 1.');
 
     const Deff = effectiveDiameter(tool, D, r, ap, man);
-    const thin = thinningFactor(tool, D, r, ap, ae, Deff);
+    const thin = thinningFactor(tool, D, r, ap, ae, Deff, lead);
     const comp = !rev && $('thinning').value === 'on';
     let rpm, feed, vc, fz;
     // Lengths in display units. Surface speed: SFM (ft/min) or m/min.
@@ -715,7 +725,8 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
         if (tLoad > 1) parts.push(`${fmtSig(torque, 3)} ${u('torque')} of torque (maximum ${fmtSig(maxTorque, 3)})`);
         warns.push(`Too heavy for this spindle: needs ${parts.join(' and ')}. Material removal rate must drop by at least ${drop(over)}% at this RPM.`);
       }
-      if (comp && 1 / thin > 3) warns.push('Chip thinning more than triples the feed here. Check it against the tool maker’s maximum feed per tooth.');
+      // The lead angle is left out here: high-feed cutters are meant to run a high feed.
+      if (comp && leadFactor(tool, lead) / thin > 3) warns.push('Chip thinning more than triples the feed here. Check it against the tool maker’s maximum feed per tooth.');
     }
     $('cut-warn').replaceChildren(...warns.map(w => {
       const d = document.createElement('div'); d.className = 'err'; d.textContent = w; return d;
