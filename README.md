@@ -43,7 +43,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor
 
 The maximum chip thickness is always shown. Set **Chip thinning** to **Compensate** to treat the chip load you enter as the chip thickness to hold; the feed is raised to match. A custom effective diameter gets the radial factor only. Lead-angle thinning on face mills is not included.
 
-**Spindle limits.** Three spindles are built in and checked at the RPM in use. The Takumi is the default.
+**Spindle limits.** Three spindles are built in and checked against their torque curves at the RPM in use. The Takumi is the default.
 
 | Spindle | Drive | Rating | Power | Peak torque |
 |---|---|---|---|---|
@@ -58,7 +58,7 @@ The results show the load against both ratings, with a warning when either is ex
 
 - **Takumi:** from 3,000 to about 4,000 RPM torque is reduced and the spindle cannot reach full power. The 4,000 RPM corner is read from the chart.
 - **Hurco VM20i/VM30i:** power falls in a straight line above 9,000 RPM, to about 8.7 kW continuous and 12.5 kW for 1 minute at 12,000 RPM. Those end values are read from the chart.
-- **Hurco VMX6030i:** built from its catalog ratings because no curve was found. Power is assumed constant up to 12,000 RPM, so the real spindle may have less in the middle or at the top of the range. Its 1-minute rating of 18 kW (24 hp) is not used.
+- **Hurco VMX6030i:** power falls in a straight line above 7,200 RPM, to about 3.6 kW continuous and 5.9 kW for 15 minutes at 12,000 RPM. Those end values are read from the chart. Its 1-minute rating of 18 kW (24 hp) is not used.
 
 Choose **Other** to enter a maximum speed, rated motor power and maximum torque instead; blank fields are not checked. Those limits approximate a spindle as constant torque, then constant power, so a real curve may dip below them.
 

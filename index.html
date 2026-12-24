@@ -292,7 +292,7 @@ Torque    = net power × 5252 ÷ RPM                       [ft·lbf from hp]</co
 Axial factor  = 2·√(y·(1 − y)),  y = aₚ ÷ 2r             [1 when aₚ ≥ r]
 Max chip thickness = feed per tooth × radial factor × axial factor</code>
         <p>With compensation on, the chip load you enter is the chip thickness to hold, and the feed per tooth is raised by 1 ÷ (radial × axial). A custom effective diameter gets the radial factor only, because its corner shape is unknown. Lead-angle thinning on face mills is not included.</p>
-        <p><b>Spindle limits.</b> The Takumi 15000 RPM CT40 spindle (FANUC αiL8/15000 motor) is checked against its published torque curve. Below 3,000 RPM it has constant torque, then constant power. From 3,000 RPM it switches to a lower torque that is constant to about 4,000 RPM, so it cannot reach full power in that band. The 4,000 RPM corner is read from the chart. The Hurco VM20i/VM30i 12000 RPM spindle follows <a href="https://stonemachinery.com/wp-content/uploads/2021/06/Hurco-VM30i-Machine-Overview-Power-and-Capacity.pdf" target="_blank" rel="noopener">its published curve</a>: constant torque to 1,740 RPM, constant power to 9,000 RPM, then a straight fall to 12,000 RPM, where the end values are read from the chart. The Hurco VMX6030i has no published curve, so it uses its <a href="https://cms.hurco.com/uploads/Hurco_Product_Catalog_1_48fa89a5ec.pdf#page=13" target="_blank" rel="noopener">catalog power and torque ratings</a> as constant torque, then constant power to maximum speed. For any other spindle, motor power is checked against the rated power, and torque at the spindle against the maximum torque. Together they approximate the usual spindle curve: constant torque at low speed, then constant power. A real curve may dip below that at the ends.</p>
+        <p><b>Spindle limits.</b> The Takumi 15000 RPM CT40 spindle (FANUC αiL8/15000 motor) is checked against its published torque curve. Below 3,000 RPM it has constant torque, then constant power. From 3,000 RPM it switches to a lower torque that is constant to about 4,000 RPM, so it cannot reach full power in that band. The 4,000 RPM corner is read from the chart. The Hurco VM20i/VM30i 12000 RPM spindle follows <a href="https://stonemachinery.com/wp-content/uploads/2021/06/Hurco-VM30i-Machine-Overview-Power-and-Capacity.pdf" target="_blank" rel="noopener">its published curve</a>: constant torque to 1,740 RPM, constant power to 9,000 RPM, then a straight fall to 12,000 RPM, where the end values are read from the chart. The Hurco VMX6030i has the same shape with its <a href="https://cms.hurco.com/uploads/Hurco_Product_Catalog_1_48fa89a5ec.pdf#page=13" target="_blank" rel="noopener">catalog power and torque ratings</a>: constant torque to 900 RPM (720 RPM for the 15-minute rating), constant power to 7,200 RPM, then a straight fall to 12,000 RPM, with end values read from Hurco's spindle chart. For any other spindle, motor power is checked against the rated power, and torque at the spindle against the maximum torque. Together they approximate the usual spindle curve: constant torque at low speed, then constant power. A real curve may dip below that at the ends.</p>
         <p><a href="https://www.sandvik.coromant.com/en-gb/knowledge/machining-formulas-definitions/milling-formulas-definitions" target="_blank" rel="noopener">Sandvik Coromant milling formulas</a></p>
       </div>
     </details>
@@ -526,10 +526,9 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
     hurcovm: { maxRpm: 12000, fadeRpm: 9000, eff: 90,
       cont: { nm: 61.4, kw: 11.2, endKw: 8.7 }, peak: { nm: 82, kw: 15, endKw: 12.5 }, peakName: '1 min', peakUse: 'about a minute at a time',
       note: 'Belt drive. Continuous: 11.2 kW (15 hp), 61.4 N·m (45.3 ft·lbf). 1-minute rating: 15 kW (20 hp), 82 N·m (60.4 ft·lbf). The load is checked against the curve at your RPM, including the drop in power above 9,000 RPM.' },
-    // No published curve: built from the rated power and torque, with constant power assumed to maximum speed.
-    hurcovmx6030: { maxRpm: 12000, eff: 90,
-      cont: { nm: 116.7, kw: 11 }, peak: { nm: 198.9, kw: 15 }, peakName: '15 min', peakUse: 'about 15 minutes at a time',
-      note: 'Belt drive. Continuous: 11 kW (14.8 hp), 116.7 N·m (86.1 ft·lbf). 15-minute rating: 15 kW (20 hp), 198.9 N·m (146.7 ft·lbf). It is also rated 18 kW (24 hp) for 1 minute, which is not used here. Built from these ratings, not a published curve: power is assumed constant up to 12,000 RPM, so the real spindle may have less in the middle or at the top of the range.' },
+    hurcovmx6030: { maxRpm: 12000, fadeRpm: 7200, eff: 90,
+      cont: { nm: 116.7, kw: 11, endKw: 3.6 }, peak: { nm: 198.9, kw: 15, endKw: 5.9 }, peakName: '15 min', peakUse: 'about 15 minutes at a time',
+      note: 'Belt drive. Continuous: 11 kW (14.8 hp), 116.7 N·m (86.1 ft·lbf). 15-minute rating: 15 kW (20 hp), 198.9 N·m (146.7 ft·lbf). It is also rated 18 kW (24 hp) for 1 minute, which is not used here. The load is checked against the curve at your RPM, including the steep drop in power above 7,200 RPM.' },
   };
   const OTHER_EFF = 85;
   const defaultEff = key => SPINDLES[key] ? SPINDLES[key].eff : OTHER_EFF;
@@ -640,7 +639,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
       }
       if (contLoad > 1 && rpm >= sp.switchRpm && rpm < sp.fullRpm)
         warns.push('This spindle has reduced torque from 3,000 to 4,000 RPM. Running just below 3,000 or above 4,000 gives full power.');
-      if (contLoad > 1 && rpm > sp?.fadeRpm) warns.push('This spindle loses power above 9,000 RPM.');
+      if (contLoad > 1 && rpm > sp?.fadeRpm) warns.push(`This spindle loses power above ${fmtFixed(sp.fadeRpm, 0)} RPM.`);
       const over = Math.max(pLoad > 1 ? pLoad : 0, tLoad > 1 ? tLoad : 0);
       if (over) {
         const parts = [];
