@@ -49,7 +49,7 @@ The maximum chip thickness is always shown. Set **Chip thinning** to **Compensat
 |---|---|---|---|---|
 | Takumi 15000 RPM CT40 (FANUC αiL8/15000 motor) | Direct | Continuous | 15 kW (20.1 hp) | 95.5 N·m (70.4 ft·lbf) |
 | | | S3-25% (about 25% of each cycle) | 18.5 kW (24.8 hp) | 143.6 N·m (105.9 ft·lbf) |
-| Hurco VM20i/VM30i 12000 RPM CAT40 | Belt (assumed) | Continuous | 11.2 kW (15 hp) | 61.4 N·m (45.3 ft·lbf) |
+| Hurco VM20i/VM30i 12000 RPM CAT40 | Belt | Continuous | 11.2 kW (15 hp) | 61.4 N·m (45.3 ft·lbf) |
 | | | 1 minute | 15 kW (20 hp) | 82 N·m (60.4 ft·lbf) |
 
 The results show the load against both ratings, with a warning when either is exceeded.
@@ -59,7 +59,7 @@ The results show the load against both ratings, with a warning when either is ex
 
 Choose **Other** to enter a maximum speed, rated motor power and maximum torque instead; blank fields are not checked. Those limits approximate a spindle as constant torque, then constant power, so a real curve may dip below them.
 
-In every case RPM is capped at the maximum speed and the feed drops with it, so chip load stays the same. Drive efficiency defaults to 95% for the Takumi direct drive, 90% for the Hurco (assumed belt drive) and 85% for other spindles.
+In every case RPM is capped at the maximum speed and the feed drops with it, so chip load stays the same. Drive efficiency defaults to 95% for the Takumi direct drive, 90% for the Hurco belt drive and 85% for other spindles.
 
 **Material** sets the unit horsepower used for the power estimate. Pick one of the materials below, or choose **Custom unit horsepower** to type your own value (always in hp per in³/min, in both unit modes):
 

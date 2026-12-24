@@ -524,7 +524,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
       note: 'Direct drive, FANUC αiL8/15000 motor. Continuous: 15 kW (20.1 hp), 95.5 N·m (70.4 ft·lbf). Short-term S3-25%: 18.5 kW (24.8 hp), 143.6 N·m (105.9 ft·lbf), for about 25% of each cycle. The load is checked against the curve at your RPM, including the reduced torque from 3,000 to 4,000 RPM.' },
     hurcovm: { maxRpm: 12000, fadeRpm: 9000, eff: 90,
       cont: { nm: 61.4, kw: 11.2, endKw: 8.7 }, peak: { nm: 82, kw: 15, endKw: 12.5 }, peakName: '1 min', peakUse: 'about a minute at a time',
-      note: 'Assumed belt drive (90% efficiency). Continuous: 11.2 kW (15 hp), 61.4 N·m (45.3 ft·lbf). 1-minute rating: 15 kW (20 hp), 82 N·m (60.4 ft·lbf). The load is checked against the curve at your RPM, including the drop in power above 9,000 RPM.' },
+      note: 'Belt drive. Continuous: 11.2 kW (15 hp), 61.4 N·m (45.3 ft·lbf). 1-minute rating: 15 kW (20 hp), 82 N·m (60.4 ft·lbf). The load is checked against the curve at your RPM, including the drop in power above 9,000 RPM.' },
   };
   const OTHER_EFF = 85;
   const defaultEff = key => SPINDLES[key] ? SPINDLES[key].eff : OTHER_EFF;
