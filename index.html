@@ -207,6 +207,7 @@
                 <option value="hellerhf5500">Heller HF5500 13000 RPM HSK100</option>
                 <option value="kitamura6g">Kitamura Bridge 6G 12000 RPM CT50</option>
                 <option value="okkvm76r">OKK VM76R 12000 RPM CT50</option>
+                <option value="smartsm1370">SMART SM1370-50 6000 RPM CT50</option>
                 <option value="other">Other (enter limits)</option>
               </select></div></div>
             <p class="note" id="n-spindle"></p>
@@ -295,7 +296,7 @@ Torque    = net power × 5252 ÷ RPM                       [ft·lbf from hp]</co
 Axial factor  = 2·√(y·(1 − y)),  y = aₚ ÷ 2r             [1 when aₚ ≥ r]
 Max chip thickness = feed per tooth × radial factor × axial factor</code>
         <p>With compensation on, the chip load you enter is the chip thickness to hold, and the feed per tooth is raised by 1 ÷ (radial × axial). A custom effective diameter gets the radial factor only, because its corner shape is unknown. Lead-angle thinning on face mills is not included.</p>
-        <p><b>Spindle limits.</b> The Takumi 15000 RPM CT40 spindle (FANUC αiL8/15000 motor) is checked against its published torque curve. Below 3,000 RPM it has constant torque, then constant power. From 3,000 RPM it switches to a lower torque that is constant to about 4,000 RPM, so it cannot reach full power in that band. The 4,000 RPM corner is read from the chart. The Hurco VM20i/VM30i 12000 RPM spindle follows <a href="https://stonemachinery.com/wp-content/uploads/2021/06/Hurco-VM30i-Machine-Overview-Power-and-Capacity.pdf" target="_blank" rel="noopener">its published curve</a>: constant torque to 1,740 RPM, constant power to 9,000 RPM, then a straight fall to 12,000 RPM, where the end values are read from the chart. The Hurco VMX6030i has the same shape with its <a href="https://cms.hurco.com/uploads/Hurco_Product_Catalog_1_48fa89a5ec.pdf#page=13" target="_blank" rel="noopener">catalog power and torque ratings</a>: constant torque to 900 RPM (720 RPM for the 15-minute rating), constant power to 7,200 RPM, then a straight fall to 12,000 RPM, with end values read from Hurco's spindle chart. The Heller HF5500 has constant torque to about 1,900 RPM, then constant power to 13,000 RPM. The Kitamura Bridge 6G has constant torque to 652 RPM, then constant power to 12,000 RPM. The OKK VM76R has two windings that change over at 1,200 RPM, each with its own ratings; above 7,000 RPM its power falls in a straight line to 12,000 RPM. For any other spindle, motor power is checked against the rated power, and torque at the spindle against the maximum torque. Together they approximate the usual spindle curve: constant torque at low speed, then constant power. A real curve may dip below that at the ends.</p>
+        <p><b>Spindle limits.</b> The Takumi 15000 RPM CT40 spindle (FANUC αiL8/15000 motor) is checked against its published torque curve. Below 3,000 RPM it has constant torque, then constant power. From 3,000 RPM it switches to a lower torque that is constant to about 4,000 RPM, so it cannot reach full power in that band. The 4,000 RPM corner is read from the chart. The Hurco VM20i/VM30i 12000 RPM spindle follows <a href="https://stonemachinery.com/wp-content/uploads/2021/06/Hurco-VM30i-Machine-Overview-Power-and-Capacity.pdf" target="_blank" rel="noopener">its published curve</a>: constant torque to 1,740 RPM, constant power to 9,000 RPM, then a straight fall to 12,000 RPM, where the end values are read from the chart. The Hurco VMX6030i has the same shape with its <a href="https://cms.hurco.com/uploads/Hurco_Product_Catalog_1_48fa89a5ec.pdf#page=13" target="_blank" rel="noopener">catalog power and torque ratings</a>: constant torque to 900 RPM (720 RPM for the 15-minute rating), constant power to 7,200 RPM, then a straight fall to 12,000 RPM, with end values read from Hurco's spindle chart. The Heller HF5500 has constant torque to about 1,900 RPM, then constant power to 13,000 RPM. The Kitamura Bridge 6G has constant torque to 652 RPM, then constant power to 12,000 RPM. The OKK VM76R has two windings that change over at 1,200 RPM, each with its own ratings; above 7,000 RPM its power falls in a straight line to 12,000 RPM. The SMART SM1370-50 has low and high ranges that change over at 1,000 RPM; power drops just above the change and is back to full at 1,500 RPM. For any other spindle, motor power is checked against the rated power, and torque at the spindle against the maximum torque. Together they approximate the usual spindle curve: constant torque at low speed, then constant power. A real curve may dip below that at the ends.</p>
         <p><a href="https://www.sandvik.coromant.com/en-gb/knowledge/machining-formulas-definitions/milling-formulas-definitions" target="_blank" rel="noopener">Sandvik Coromant milling formulas</a></p>
       </div>
     </details>
@@ -519,7 +520,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
   // Optional shape changes:
   //   switchRpm/fullRpm: the motor changes winding at switchRpm; torque is then constant up to fullRpm, where full power returns.
   //   fadeRpm/endKw: power falls in a straight line from fadeRpm to endKw at maxRpm.
-  //   low: a second winding with its own ratings, used up to low.toRpm.
+  //   low: a low winding or gear with its own ratings, used up to low.toRpm.
   const SPINDLES = {
     ail8: { maxRpm: 15000, switchRpm: 3000, fullRpm: 4000, eff: 95,
       cont: { nm: 95.5, kw: 15 }, peak: { nm: 143.6, kw: 18.5 }, peakName: 'S3-25%', peakUse: 'about 25% of each cycle',
@@ -540,10 +541,14 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
       low: { toRpm: 1200, cont: { nm: 204.5, kw: 15 }, peak: { nm: 300, kw: 22 }, peakName: '10 min', peakUse: 'about 10 minutes at a time' },
       cont: { nm: 119.3, kw: 25, endKw: 15 }, peak: { nm: 143.2, kw: 30, endKw: 18 }, peakName: '30 min', peakUse: 'about 30 minutes at a time',
       note: 'Motorized (direct drive) spindle with two windings. Up to 1,200 RPM: 15 kW (20.1 hp), 204.5 N·m (150.8 ft·lbf) continuous; 22 kW (29.5 hp), 300 N·m (221.3 ft·lbf) for 10 minutes. Above 1,200 RPM: 25 kW (33.5 hp), 119.3 N·m (88 ft·lbf) continuous; 30 kW (40.2 hp), 143.2 N·m (105.6 ft·lbf) for 30 minutes. The higher 25% ED and 50% ED torque ratings are not used. The load is checked against the curve at your RPM. Full power is available from 2,000 to 7,000 RPM.' },
+    smartsm1370: { maxRpm: 6000, eff: 80,
+      low: { toRpm: 1000, cont: { nm: 567, kw: 22 }, peak: { nm: 670.1, kw: 26 }, peakName: '30 min', peakUse: 'about 30 minutes at a time' },
+      cont: { nm: 140.1, kw: 22 }, peak: { nm: 165.6, kw: 26 }, peakName: '30 min', peakUse: 'about 30 minutes at a time',
+      note: 'FANUC αiI 22/7000 motor with low and high ranges, treated as a gear drive. Continuous: 22 kW (29.5 hp); 30-minute rating: 26 kW (34.9 hp). Low range, up to 1,000 RPM: 567 N·m (418.2 ft·lbf) continuous, 670.1 N·m (494.2 ft·lbf) for 30 minutes. High range: 140.1 N·m (103.3 ft·lbf) continuous, 165.6 N·m (122.1 ft·lbf) for 30 minutes. The higher S3-25% rating (35 kW) is not used. The load is checked against the curve at your RPM. Full power is available from 371 to 1,000 RPM and from 1,500 to 6,000 RPM.' },
   };
   const OTHER_EFF = 85;
   const defaultEff = key => SPINDLES[key] ? SPINDLES[key].eff : OTHER_EFF;
-  const rangeAt = (sp, rpm) => rpm <= sp?.low?.toRpm ? sp.low : sp;   // the winding in use at this RPM
+  const rangeAt = (sp, rpm) => rpm <= sp?.low?.toRpm ? sp.low : sp;   // the winding or gear in use at this RPM
   function availableKw(sp, rating, rpm) {
     if (rpm >= sp.switchRpm) return Math.min(rating.kw, rating.kw * rpm / sp.fullRpm);
     if (rpm > sp.fadeRpm) return rating.kw - (rating.kw - rating.endKw) * (rpm - sp.fadeRpm) / (sp.maxRpm - sp.fadeRpm);
