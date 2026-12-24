@@ -78,7 +78,9 @@ The results show the load against both ratings, with a warning when either is ex
 
 Choose **Other** to enter a maximum speed, rated motor power and maximum torque instead; blank fields are not checked. Those limits approximate a spindle as constant torque, then constant power, so a real curve may dip below them.
 
-In every case RPM is capped at the maximum speed and the feed drops with it, so chip load stays the same. Drive efficiency defaults to 95% for the Takumi, Heller and OKK direct drives, 90% for the Hurco belt drives, 80% for the Kitamura and SMART gear drives and 85% for other spindles.
+In every case RPM is capped at the maximum speed and the feed drops with it, so chip load stays the same.
+
+**Drive efficiency** is the share of motor power that reaches the cutter. It is set by the drive type: 95% for direct drive, 90% for belt drive and 80% for a gearbox. These are typical figures, not maker's data. Built-in machines are locked to their drive type. For **Other**, pick the drive type and type over the percentage if you know your machine's figure.
 
 **Material** sets the unit horsepower used for the power estimate. Pick one of the materials below, or choose **Custom unit horsepower** to type your own value (always in hp per in³/min, in both unit modes):
 

@@ -70,6 +70,8 @@
   .box .u { font-size: 11px; color: #64748b; padding-right: 9px; white-space: nowrap; }
   .box input.bad { color: #b91c1c; }
   input[type=number]::-webkit-inner-spin-button { opacity: .4; }
+  .box:has(:disabled) { background: #eef1f6; }
+  .box :disabled { color: var(--muted); opacity: 1; cursor: not-allowed; }
   .hidden { display: none !important; }
 
   details.sub { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
@@ -227,6 +229,13 @@
                 <option value="smartsm1370">SMART SM1370-50 6000 RPM CT50</option>
                 <option value="other">Other (enter limits)</option>
               </select></div></div>
+            <div class="fields">
+              <div class="field"><label for="drive">Drive type</label>
+                <div class="box"><select id="drive"></select></div></div>
+              <div class="field"><label for="efficiency">Drive efficiency</label>
+                <div class="box"><input id="efficiency" type="number" min="0" max="100" step="any"><span class="u">%</span></div></div>
+            </div>
+            <p class="note" id="n-drive" style="margin-bottom:12px"><span id="n-drive-text"></span> <button class="reset hidden" id="drive-reset" type="button"></button></p>
             <p class="note" id="n-spindle"></p>
             <button class="reset" id="curve-btn" type="button" aria-expanded="false" aria-controls="curve" style="margin-top:10px">Show torque curve</button>
             <div class="curve hidden" id="curve">
@@ -260,29 +269,19 @@
         </details>
 
         <details class="sub">
-          <summary>Power estimate inputs</summary>
+          <summary>Unit horsepower by material</summary>
           <div class="body">
-            <div class="fields">
-              <div class="field"><label for="efficiency">Drive efficiency</label>
-                <div class="box"><input id="efficiency" type="number" min="0" max="100" step="any"><span class="u">%</span></div></div>
+            <p class="note">Values behind each material choice. Alloys are examples of each source group; tool geometry, chip load, hardness and wear all move the real number. Choose <b>Custom</b> as the material to enter your own value, always in hp per in³/min in both unit modes. It means power at the cutter, before drive losses.</p>
+            <table class="mat">
+              <thead><tr><th>Material</th><th>Source basis</th><th>hp/(in³/min)</th></tr></thead>
+              <tbody id="mat-body"></tbody>
+            </table>
+            <p class="note">Milling averages, as power at the cutter. Handbook values assume sharp tools and are listed there as motor power at 80% efficiency, so they are multiplied by 0.8 here.</p>
+            <div class="src">
+              <a href="https://ctemag.com/articles/new-mill/" target="_blank" rel="noopener">Machining Data Handbook, via Cutting Tool Engineering</a>
+              <a href="https://ctemag.com/articles/face/" target="_blank" rel="noopener">Efficiency basis of the Handbook values, Cutting Tool Engineering</a>
+              <a href="https://kar.ca/pdf/catalog/en/2015_TMXCTCatalogIndexableRound_LoRes.pdf#page=71" target="_blank" rel="noopener">TMX Cutting Tools milling catalog</a>
             </div>
-            <p class="note">The material sets the unit horsepower used for power. Choose <b>Custom</b> to enter your own value, always in hp per in³/min in both unit modes. It means power at the cutter, before drive losses.</p>
-            <details class="sub">
-              <summary>Unit horsepower by material</summary>
-              <div class="body">
-                <p class="note">Values behind each material choice. Alloys are examples of each source group; tool geometry, chip load, hardness and wear all move the real number.</p>
-                <table class="mat">
-                  <thead><tr><th>Material</th><th>Source basis</th><th>hp/(in³/min)</th></tr></thead>
-                  <tbody id="mat-body"></tbody>
-                </table>
-                <p class="note">Milling averages, as power at the cutter. Handbook values assume sharp tools and are listed there as motor power at 80% efficiency, so they are multiplied by 0.8 here.</p>
-                <div class="src">
-                  <a href="https://ctemag.com/articles/new-mill/" target="_blank" rel="noopener">Machining Data Handbook, via Cutting Tool Engineering</a>
-                  <a href="https://ctemag.com/articles/face/" target="_blank" rel="noopener">Efficiency basis of the Handbook values, Cutting Tool Engineering</a>
-                  <a href="https://kar.ca/pdf/catalog/en/2015_TMXCTCatalogIndexableRound_LoRes.pdf#page=71" target="_blank" rel="noopener">TMX Cutting Tools milling catalog</a>
-                </div>
-              </div>
-            </details>
           </div>
         </details>
       </div>
@@ -424,7 +423,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
   // Defaults are stored in inch units.
   const CUT_DEFAULTS = { 'cut-tool': 'nominal', 'cut-diameter': 0.5, 'cut-radius': 0.03, 'effective': 0.4,
     'cut-mode': 'forward', 'teeth': 4, 'surface': 500, 'chip': 0.003, 'rpm': 3820, 'feed': 45.84,
-    'depth': 0.25, 'width': 0.2, 'material': 'a36', 'unit-hp': 0.88, 'efficiency': 95, 'spindle': 'ail8',
+    'depth': 0.25, 'width': 0.2, 'material': 'a36', 'unit-hp': 0.88, 'spindle': 'ail8', 'drive': 'direct', 'efficiency': 95,
     'thinning': 'off', 'max-rpm': 15000, 'max-power': 20, 'max-torque': '' };
   const FIN_DEFAULTS = { 'finish-tool': 'ball', 'finish-diameter': 0.5, 'finish-radius': 0.03, 'slope': 0,
     'finish-mode': 'spacing', 'direction': 'xy', 'spacing': 0.02, 'height': 0.0002 };
@@ -536,6 +535,13 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
     $('row-sfm').classList.toggle('hidden', !rev);
     const spec = SPINDLES[$('spindle').value], preset = !!spec;
     if (spec) $('n-spindle').textContent = spec.note;
+    $('drive').disabled = $('efficiency').disabled = preset;
+    const drive = DRIVES[$('drive').value], custom = !preset && num('efficiency') !== drive.eff;
+    $('n-drive-text').textContent = preset ? 'Set by the selected machine.'
+      : custom ? `Your own value. Recommended for a ${drive.name.toLowerCase()}: ${drive.eff}%.`
+      : `Recommended for a ${drive.name.toLowerCase()}. Type over it if you know your machine's figure.`;
+    $('drive-reset').textContent = `Use ${drive.eff}%`;
+    $('drive-reset').classList.toggle('hidden', !custom);
     $('f-limits').classList.toggle('hidden', preset);
     $('n-other').classList.toggle('hidden', preset);
     $('n-spindle').classList.toggle('hidden', !preset);
@@ -560,35 +566,37 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
   //   fadeRpm/endKw: power falls in a straight line from fadeRpm to endKw at maxRpm.
   //   low: a low winding or gear with its own ratings, used up to low.toRpm.
   const SPINDLES = {
-    ail8: { maxRpm: 15000, switchRpm: 3000, fullRpm: 4000, eff: 95,
+    ail8: { maxRpm: 15000, switchRpm: 3000, fullRpm: 4000, drive: 'direct',
       cont: { nm: 95.5, kw: 15 }, peak: { nm: 143.6, kw: 18.5 }, peakName: 'S3-25%', peakUse: 'about 25% of each cycle',
-      note: 'Direct drive. Torque is reduced from 3,000 to 4,000 RPM.' },
-    hurcovm: { maxRpm: 12000, fadeRpm: 9000, eff: 90,
+      note: 'Torque is reduced from 3,000 to 4,000 RPM.' },
+    hurcovm: { maxRpm: 12000, fadeRpm: 9000, drive: 'belt',
       cont: { nm: 61.4, kw: 11.2, endKw: 8.7 }, peak: { nm: 82, kw: 15, endKw: 12.5 }, peakName: '1 min', peakUse: 'about a minute at a time',
-      note: 'Belt drive. Loses power above 9,000 RPM.' },
-    hurcovmx6030: { maxRpm: 12000, fadeRpm: 7200, eff: 90,
+      note: 'Loses power above 9,000 RPM.' },
+    hurcovmx6030: { maxRpm: 12000, fadeRpm: 7200, drive: 'belt',
       cont: { nm: 116.7, kw: 11, endKw: 3.6 }, peak: { nm: 198.9, kw: 15, endKw: 5.9 }, peakName: '15 min', peakUse: 'about 15 minutes at a time',
-      note: 'Belt drive. Loses power steeply above 7,200 RPM.',
+      note: 'Loses power steeply above 7,200 RPM.',
       extra: 'Also rated 18 kW (24 hp) for 1 minute, which is not used here.' },
-    hellerhf5500: { maxRpm: 13000, eff: 95,
+    hellerhf5500: { maxRpm: 13000, drive: 'direct',
       cont: { nm: 180, kw: 35 }, peak: { nm: 228, kw: 45 }, peakName: 'S6-40%', peakUse: 'about 40% of each cycle',
-      note: 'Direct drive. Full power from about 1,900 to 13,000 RPM.' },
-    kitamura6g: { maxRpm: 12000, eff: 80,
+      note: 'Full power from about 1,900 to 13,000 RPM.' },
+    kitamura6g: { maxRpm: 12000, drive: 'gear',
       cont: { nm: 322.3, kw: 22 }, peak: { nm: 585.9, kw: 40 }, peakName: '15 min', peakUse: 'about 15 minutes at a time',
-      note: 'Gear drive. Full power from 652 to 12,000 RPM.' },
-    okkvm76r: { maxRpm: 12000, fadeRpm: 7000, eff: 95,
+      note: 'Full power from 652 to 12,000 RPM.' },
+    okkvm76r: { maxRpm: 12000, fadeRpm: 7000, drive: 'direct',
       low: { toRpm: 1200, cont: { nm: 204.5, kw: 15 }, peak: { nm: 300, kw: 22 }, peakName: '10 min', peakUse: 'about 10 minutes at a time' },
       cont: { nm: 119.3, kw: 25, endKw: 15 }, peak: { nm: 143.2, kw: 30, endKw: 18 }, peakName: '30 min', peakUse: 'about 30 minutes at a time',
-      note: 'Direct drive, two windings. Full power from 2,000 to 7,000 RPM.',
+      note: 'Two windings. Full power from 2,000 to 7,000 RPM.',
       extra: 'The higher 25% ED and 50% ED torque ratings are not used here.' },
-    smartsm1370: { maxRpm: 6000, eff: 80,
+    smartsm1370: { maxRpm: 6000, drive: 'gear',
       low: { toRpm: 1000, cont: { nm: 567, kw: 22 }, peak: { nm: 670.1, kw: 26 }, peakName: '30 min', peakUse: 'about 30 minutes at a time' },
       cont: { nm: 140.1, kw: 22 }, peak: { nm: 165.6, kw: 26 }, peakName: '30 min', peakUse: 'about 30 minutes at a time',
-      note: 'Gear drive, two ranges. Less power from 1,000 to 1,500 RPM.',
+      note: 'Two gear ranges. Less power from 1,000 to 1,500 RPM.',
       extra: 'Also rated 35 kW (47 hp) S3-25%, which is not used here.' },
   };
-  const OTHER_EFF = 85;
-  const defaultEff = key => SPINDLES[key] ? SPINDLES[key].eff : OTHER_EFF;
+  // Typical efficiency from motor to cutter, by drive type. Presets always use these; "Other" can override them.
+  const DRIVES = { direct: { name: 'Direct drive', eff: 95 }, belt: { name: 'Belt drive', eff: 90 }, gear: { name: 'Gearbox', eff: 80 } };
+  const OTHER_DRIVE = { drive: 'belt', eff: String(DRIVES.belt.eff) };
+  let otherDrive = OTHER_DRIVE;                        // what "Other" was last set to, kept while a preset is selected
   const rangeAt = (sp, rpm) => rpm <= sp?.low?.toRpm ? sp.low : sp;   // the winding or gear in use at this RPM
   function availableKw(sp, rating, rpm) {
     if (rpm >= sp.switchRpm) return Math.min(rating.kw, rating.kw * rpm / sp.fullRpm);
@@ -1129,10 +1137,16 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
 
   // ---------- wiring ----------
   const cutIds = Object.keys(CUT_DEFAULTS), finIds = Object.keys(FIN_DEFAULTS);
-  // Each spindle has its own default efficiency. Swap it unless it has been edited. Runs before computeCut.
+  // Presets lock the drive type and efficiency; "Other" gets back what was last entered there. Runs before computeCut.
   $('spindle').addEventListener('input', () => {
-    if (num('efficiency') === defaultEff(lastSpindle)) $('efficiency').value = defaultEff($('spindle').value);
+    if (!SPINDLES[lastSpindle]) otherDrive = { drive: $('drive').value, eff: $('efficiency').value };
+    const drive = SPINDLES[$('spindle').value]?.drive;
+    $('drive').value = drive || otherDrive.drive;
+    $('efficiency').value = drive ? DRIVES[drive].eff : otherDrive.eff;
   });
+  const useDriveEff = () => { $('efficiency').value = DRIVES[$('drive').value].eff; };
+  $('drive').addEventListener('input', useDriveEff);   // runs before computeCut
+  $('drive-reset').addEventListener('click', () => { useDriveEff(); computeCut(); });
   let beforeSwitch = null;
   $('cut-mode').addEventListener('input', () => { beforeSwitch = lastCut; });   // runs before computeCut below
   cutIds.forEach(id => $(id).addEventListener('input', computeCut));
@@ -1149,7 +1163,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
     }
     computeCut();
   });
-  $('cut-reset').addEventListener('click', () => { applyDefaults(CUT_DEFAULTS); computeCut(); });
+  $('cut-reset').addEventListener('click', () => { applyDefaults(CUT_DEFAULTS); otherDrive = OTHER_DRIVE; computeCut(); });
   $('fin-reset').addEventListener('click', () => { applyDefaults(FIN_DEFAULTS); computeFinish(); });
   $('u-in').addEventListener('click', () => setMetric(false));
   $('u-mm').addEventListener('click', () => setMetric(true));
@@ -1180,6 +1194,7 @@ Max chip thickness = feed per tooth × radial factor × axial factor</code>
     });
   }
 
+  $('drive').innerHTML = Object.entries(DRIVES).map(([k, d]) => `<option value="${k}">${d.name}</option>`).join('');
   buildMaterials();
   applyDefaults(CUT_DEFAULTS);
   applyDefaults(FIN_DEFAULTS);
