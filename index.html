@@ -393,7 +393,8 @@ Max chip thickness = feed per tooth × radial factor × axial or lead factor</co
           <div class="field" style="grid-column:1/-1"><label for="drill-spindle">Spindle</label>
             <div class="box"><select id="drill-spindle"></select></div></div>
         </div>
-        <p class="note">This is the same machine as on the Speeds &amp; feeds tab, so changing it here changes it there. Drive efficiency, limits for Other and the torque curve are on that tab, under <b>Spindle limits</b>.</p>
+        <p class="note">This is the same machine as on the Speeds &amp; feeds tab, so changing it here changes it there. Drive efficiency and limits for Other are on that tab, under <b>Spindle limits</b>.</p>
+        <div id="drill-curve-slot"></div>
       </div>
 
       <div class="result">
@@ -685,8 +686,7 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
     $('f-limits').classList.toggle('hidden', preset);
     $('n-other').classList.toggle('hidden', preset);
     $('n-spindle').classList.toggle('hidden', !preset);
-    $('curve-btn').classList.toggle('hidden', !preset);
-    $('curve').classList.toggle('hidden', !preset || !curveOpen);
+    millCurve.sync(preset);
     for (const id of ['row-avail', 'row-cont', 'row-s3']) $(id).classList.toggle('hidden', !preset);
     $('f-thinning').classList.toggle('hidden', rev);
     const comp = !rev && $('thinning').value === 'on';
@@ -697,7 +697,6 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
     $('f-unit-hp').classList.toggle('hidden', $('material').value !== 'custom');
   }
 
-  let curveOpen = false;
   let lastCut = null;   // last valid result, used when switching solve mode
 
   // Spindle curves: peak torque in N·m and power in kW, constant torque then constant power.
@@ -875,7 +874,7 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
     lastCut = ok ? { rpm, feed, vc, chip: fz, thin, motorKw: motor / kwUnit } : null;
     paintMaterials();
     lastSpindle = $('spindle').value;
-    drawCurve();
+    millCurve.draw();
     computeDrill();                                    // shares the spindle, efficiency and limits
   }
 
@@ -967,99 +966,142 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
     $('drill-warn').replaceChildren(...warns.map(w => {
       const d = document.createElement('div'); d.className = 'err'; d.textContent = w; return d;
     }));
-    lastDrill = ok ? { rpm, feed, vc, chip: fz } : null;
+    lastDrill = ok ? { rpm, feed, vc, chip: fz, motorKw: metric ? motor : motor * KW_PER_HP } : null;
+    drillCurve.sync(!!sp);
+    drillCurve.draw();
   }
 
   // ---------- torque and power curves ----------
   const toNm = (kw, rpm) => kw * 60000 / (2 * Math.PI * rpm);
   const PLOT = { h: 170, l: 38, r: 20, t: 8, b: 32 };
-  let curveScale = null;                               // set by drawCurve, read by the hover layer
-
   function niceStep(max, count) {
     const raw = max / count, mag = 10 ** Math.floor(Math.log10(raw));
     return [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= raw);
   }
 
-  function drawCurve() {
-    hideTip();
-    const sp = SPINDLES[$('spindle').value], w = $('curve').clientWidth;
-    if (!sp || !w) return;                             // hidden, or a custom spindle with no curve
-    const uPower = UNITS.power[metric ? 1 : 0], uTorque = UNITS.torque[metric ? 1 : 0];
-    const kwTo = metric ? 1 : 1 / KW_PER_HP, nmTo = metric ? 1 : 1 / NM_PER_FTLB;
-    const x = rpm => PLOT.l + rpm / sp.maxRpm * (w - PLOT.l - PLOT.r);
-    curveScale = { w, sp, x, uPower, uTorque, kwTo, nmTo };
+  // One torque and power chart. Ids start with `prefix`; getCut returns { rpm, motorKw } to mark, or null.
+  function makeCurve(prefix, getCut, cutLabel) {
+    const el = part => $(prefix + part);
+    let open = false, scale = null;                    // scale is set by draw and read by the hover layer
+    function draw() {
+      const lastCut = getCut();
+      hideTip();
+      const sp = SPINDLES[$('spindle').value], w = el('').clientWidth;
+      if (!sp || !w) return;                             // hidden, or a custom spindle with no curve
+      const uPower = UNITS.power[metric ? 1 : 0], uTorque = UNITS.torque[metric ? 1 : 0];
+      const kwTo = metric ? 1 : 1 / KW_PER_HP, nmTo = metric ? 1 : 1 / NM_PER_FTLB;
+      const x = rpm => PLOT.l + rpm / sp.maxRpm * (w - PLOT.l - PLOT.r);
+      scale = { w, sp, x, uPower, uTorque, kwTo, nmTo };
 
-    // The curve jumps where the winding or gear changes, so it is drawn in separate pieces.
-    const jump = sp.low ? sp.low.toRpm : sp.switchRpm;
-    const spans = jump ? [[1, jump - .01], [jump + .01, sp.maxRpm]] : [[1, sp.maxRpm]];
-    const pieces = (key, value) => spans.map(([a, b]) => {
-      const pts = [];
-      for (let r = a; r < b; r += 25) pts.push(r);
-      pts.push(b);
-      return pts.map(r => [r, value(availableKw(rangeAt(sp, r), rangeAt(sp, r)[key], r), r)]);
-    });
-    const plot = (id, name, unit, value) => {
-      const lines = { short: pieces('peak', value), cont: pieces('cont', value) };
-      const top = Math.max(...lines.short.flat().map(p => p[1]));
-      const cut = lastCut ? value(lastCut.motorKw, lastCut.rpm) : NaN;
-      const step = niceStep(Math.max(top, Math.min(cut || 0, top * 1.4)) * 1.03, 4);
-      const yMax = step * Math.ceil(Math.max(top, Math.min(cut || 0, top * 1.4)) * 1.03 / step);
-      const y = v => PLOT.t + (1 - Math.min(v, yMax) / yMax) * (PLOT.h - PLOT.t - PLOT.b);
-      let s = '';
-      for (let v = 0; v <= yMax * 1.001; v += step)
-        s += `<line class="${v ? 'grid' : 'axis'}" x1="${PLOT.l}" x2="${w - PLOT.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${PLOT.l - 6}" y="${y(v) + 4}" text-anchor="end">${fmtFixed(v, 1)}</text>`;
-      const xStep = niceStep(sp.maxRpm, w > 480 ? 8 : 5);
-      for (let r = 0; r <= sp.maxRpm; r += xStep)
-        s += `<text x="${x(r)}" y="${PLOT.h - 17}" text-anchor="middle">${fmtFixed(r, 0)}</text>`;
-      s += `<text x="${(PLOT.l + w - PLOT.r) / 2}" y="${PLOT.h - 3}" text-anchor="middle">RPM</text>`;
-      for (const k of ['short', 'cont']) {
-        const d = lines[k].map(seg => seg.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('')).join('');
-        s += `<path class="line" stroke="var(--${k})" d="${d}"/>`;
-      }
-      s += `<line class="cross hidden" y1="${PLOT.t}" y2="${PLOT.h - PLOT.b}"/>`;
-      if (cut >= 0) s += `<circle class="cut" cx="${x(lastCut.rpm)}" cy="${y(cut)}" r="6"/>`;
-      $(id).setAttribute('viewBox', `0 0 ${w} ${PLOT.h}`);
-      $(id).setAttribute('aria-label', `${name} in ${unit} against spindle speed. Arrow keys read values.`);
-      $(id).innerHTML = s;
-      return cut > yMax;
+      // The curve jumps where the winding or gear changes, so it is drawn in separate pieces.
+      const jump = sp.low ? sp.low.toRpm : sp.switchRpm;
+      const spans = jump ? [[1, jump - .01], [jump + .01, sp.maxRpm]] : [[1, sp.maxRpm]];
+      const pieces = (key, value) => spans.map(([a, b]) => {
+        const pts = [];
+        for (let r = a; r < b; r += 25) pts.push(r);
+        pts.push(b);
+        return pts.map(r => [r, value(availableKw(rangeAt(sp, r), rangeAt(sp, r)[key], r), r)]);
+      });
+      const plot = (id, name, unit, value) => {
+        const lines = { short: pieces('peak', value), cont: pieces('cont', value) };
+        const top = Math.max(...lines.short.flat().map(p => p[1]));
+        const cut = lastCut ? value(lastCut.motorKw, lastCut.rpm) : NaN;
+        const step = niceStep(Math.max(top, Math.min(cut || 0, top * 1.4)) * 1.03, 4);
+        const yMax = step * Math.ceil(Math.max(top, Math.min(cut || 0, top * 1.4)) * 1.03 / step);
+        const y = v => PLOT.t + (1 - Math.min(v, yMax) / yMax) * (PLOT.h - PLOT.t - PLOT.b);
+        let s = '';
+        for (let v = 0; v <= yMax * 1.001; v += step)
+          s += `<line class="${v ? 'grid' : 'axis'}" x1="${PLOT.l}" x2="${w - PLOT.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${PLOT.l - 6}" y="${y(v) + 4}" text-anchor="end">${fmtFixed(v, 1)}</text>`;
+        const xStep = niceStep(sp.maxRpm, w > 480 ? 8 : 5);
+        for (let r = 0; r <= sp.maxRpm; r += xStep)
+          s += `<text x="${x(r)}" y="${PLOT.h - 17}" text-anchor="middle">${fmtFixed(r, 0)}</text>`;
+        s += `<text x="${(PLOT.l + w - PLOT.r) / 2}" y="${PLOT.h - 3}" text-anchor="middle">RPM</text>`;
+        for (const k of ['short', 'cont']) {
+          const d = lines[k].map(seg => seg.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('')).join('');
+          s += `<path class="line" stroke="var(--${k})" d="${d}"/>`;
+        }
+        s += `<line class="cross hidden" y1="${PLOT.t}" y2="${PLOT.h - PLOT.b}"/>`;
+        if (cut >= 0) s += `<circle class="cut" cx="${x(lastCut.rpm)}" cy="${y(cut)}" r="6"/>`;
+        el(id).setAttribute('viewBox', `0 0 ${w} ${PLOT.h}`);
+        el(id).setAttribute('aria-label', `${name} in ${unit} against spindle speed. Arrow keys read values.`);
+        el(id).innerHTML = s;
+        return cut > yMax;
+      };
+      const offT = plot('-torque', 'Torque', uTorque, (kw, r) => toNm(kw, r) * nmTo);
+      const offP = plot('-power', 'Power', uPower, kw => kw * kwTo);
+
+      const names = sp.low && sp.low.peakName !== sp.peakName ? `${sp.low.peakName} / ${sp.peakName}` : sp.peakName;
+      el('-short').textContent = `Short-term (${names})`;
+      el('-cut-key').classList.toggle('hidden', !lastCut);
+      el('-cut-text').textContent = `${cutLabel}, with drive losses${offT || offP ? ' (above the chart)' : ''}`;
+      const row = (label, r) => `<tr><td>${label}</td><td>${fmtFixed(r.kw * kwTo, 1)} ${uPower}</td><td>${fmtFixed(r.nm * nmTo, 1)} ${uTorque}</td></tr>`;
+      const rows = (range, where) => row(`Continuous${where}`, range.cont) + row(range.peakName + where, range.peak);
+      const at = sp.low && fmtFixed(sp.low.toRpm, 0);
+      el('-table').innerHTML = sp.low ? rows(sp.low, `, to ${at} RPM`) + rows(sp, `, above ${at}`) : rows(sp, '');
+      el('-extra').textContent = sp.extra || '';
+    }
+
+    function hideTip() {
+      el('-tip').classList.add('hidden');
+      el('').querySelectorAll('.cross').forEach(l => l.classList.add('hidden'));
+    }
+    let tipRpm = 0;
+    function showTip(svg, rpm) {
+      if (!scale) return;
+      const { w, sp, x, uPower, uTorque, kwTo, nmTo } = scale;
+      tipRpm = rpm = Math.min(sp.maxRpm, Math.max(50, Math.round(rpm / 50) * 50));
+      el('').querySelectorAll('.cross').forEach(l => {
+        l.setAttribute('x1', x(rpm)); l.setAttribute('x2', x(rpm)); l.classList.remove('hidden');
+      });
+      const range = rangeAt(sp, rpm), tip = el('-tip');
+      const line = (color, name, rating) => {
+        const kw = availableKw(range, rating, rpm);
+        return `<div><i style="background:var(--${color})"></i><b>${fmtFixed(toNm(kw, rpm) * nmTo, 1)} ${uTorque} · ${fmtFixed(kw * kwTo, 1)} ${uPower}</b> ${name}</div>`;
+      };
+      tip.innerHTML = `<div>${fmtFixed(rpm, 0)} RPM</div>` + line('short', range.peakName, range.peak) + line('cont', 'continuous', range.cont);
+      tip.classList.remove('hidden');
+      const left = x(rpm) + 12 + tip.offsetWidth > w ? x(rpm) - 12 - tip.offsetWidth : x(rpm) + 12;
+      tip.style.left = Math.min(Math.max(0, left), Math.max(0, w - tip.offsetWidth)) + 'px';
+      tip.style.top = svg.getBoundingClientRect().top - el('').getBoundingClientRect().top + 4 + 'px';
+    }
+
+    // A custom spindle has no curve, so its button and chart are hidden.
+    const sync = preset => {
+      el('-btn').classList.toggle('hidden', !preset);
+      el('').classList.toggle('hidden', !preset || !open);
     };
-    const offT = plot('curve-torque', 'Torque', uTorque, (kw, r) => toNm(kw, r) * nmTo);
-    const offP = plot('curve-power', 'Power', uPower, kw => kw * kwTo);
-
-    const names = sp.low && sp.low.peakName !== sp.peakName ? `${sp.low.peakName} / ${sp.peakName}` : sp.peakName;
-    $('curve-short').textContent = `Short-term (${names})`;
-    $('curve-cut-key').classList.toggle('hidden', !lastCut);
-    $('curve-cut-text').textContent = `Your cut, with drive losses${offT || offP ? ' (above the chart)' : ''}`;
-    const row = (label, r) => `<tr><td>${label}</td><td>${fmtFixed(r.kw * kwTo, 1)} ${uPower}</td><td>${fmtFixed(r.nm * nmTo, 1)} ${uTorque}</td></tr>`;
-    const rows = (range, where) => row(`Continuous${where}`, range.cont) + row(range.peakName + where, range.peak);
-    const at = sp.low && fmtFixed(sp.low.toRpm, 0);
-    $('curve-table').innerHTML = sp.low ? rows(sp.low, `, to ${at} RPM`) + rows(sp, `, above ${at}`) : rows(sp, '');
-    $('curve-extra').textContent = sp.extra || '';
-  }
-
-  function hideTip() {
-    $('curve-tip').classList.add('hidden');
-    document.querySelectorAll('.curve .cross').forEach(l => l.classList.add('hidden'));
-  }
-  let tipRpm = 0;
-  function showTip(svg, rpm) {
-    if (!curveScale) return;
-    const { w, sp, x, uPower, uTorque, kwTo, nmTo } = curveScale;
-    tipRpm = rpm = Math.min(sp.maxRpm, Math.max(50, Math.round(rpm / 50) * 50));
-    document.querySelectorAll('.curve .cross').forEach(l => {
-      l.setAttribute('x1', x(rpm)); l.setAttribute('x2', x(rpm)); l.classList.remove('hidden');
+    el('-btn').addEventListener('click', () => {
+      open = !open;
+      el('').classList.toggle('hidden', !open);
+      el('-btn').textContent = open ? 'Hide torque curve' : 'Show torque curve';
+      el('-btn').setAttribute('aria-expanded', open);
+      draw();
     });
-    const range = rangeAt(sp, rpm), tip = $('curve-tip');
-    const line = (color, name, rating) => {
-      const kw = availableKw(range, rating, rpm);
-      return `<div><i style="background:var(--${color})"></i><b>${fmtFixed(toNm(kw, rpm) * nmTo, 1)} ${uTorque} · ${fmtFixed(kw * kwTo, 1)} ${uPower}</b> ${name}</div>`;
-    };
-    tip.innerHTML = `<div>${fmtFixed(rpm, 0)} RPM</div>` + line('short', range.peakName, range.peak) + line('cont', 'continuous', range.cont);
-    tip.classList.remove('hidden');
-    const left = x(rpm) + 12 + tip.offsetWidth > w ? x(rpm) - 12 - tip.offsetWidth : x(rpm) + 12;
-    tip.style.left = Math.min(Math.max(0, left), Math.max(0, w - tip.offsetWidth)) + 'px';
-    tip.style.top = svg.getBoundingClientRect().top - $('curve').getBoundingClientRect().top + 4 + 'px';
+    for (const id of ['-torque', '-power']) {
+      const svg = el(id);
+      const point = e => {
+        if (!scale) return;
+        showTip(svg, (e.clientX - svg.getBoundingClientRect().left - PLOT.l) / (scale.w - PLOT.l - PLOT.r) * scale.sp.maxRpm);
+      };
+      svg.addEventListener('pointermove', point);
+      svg.addEventListener('pointerdown', point);
+      svg.addEventListener('pointerleave', hideTip);
+      svg.addEventListener('blur', hideTip);
+      svg.addEventListener('keydown', e => {
+        const dir = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+        if (!dir) return;
+        e.preventDefault();
+        showTip(svg, (tipRpm || getCut()?.rpm || 0) + dir * (e.shiftKey ? 500 : 50));
+      });
+    }
+    return { draw, sync };
   }
+
+  // The drilling chart reuses the milling chart's markup, with its own ids.
+  $('drill-curve-slot').innerHTML = ($('curve-btn').outerHTML + $('curve').outerHTML)
+    .replace(/(id|aria-controls)="curve/g, '$1="drill-curve');
+  const millCurve = makeCurve('curve', () => lastCut, 'Your cut');
+  const drillCurve = makeCurve('drill-curve', () => lastDrill, 'Your drill');
 
   let lastMat = 'a36';
   function paintMaterials() {
@@ -1436,32 +1478,8 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
   $('fin-reset').addEventListener('click', () => { applyDefaults(FIN_DEFAULTS); computeFinish(); });
   $('u-in').addEventListener('click', () => setMetric(false));
   $('u-mm').addEventListener('click', () => setMetric(true));
-  window.addEventListener('resize', () => { draw(); drawCurve(); });
-  $('curve-btn').addEventListener('click', () => {
-    curveOpen = !curveOpen;
-    $('curve').classList.toggle('hidden', !curveOpen);
-    $('curve-btn').textContent = curveOpen ? 'Hide torque curve' : 'Show torque curve';
-    $('curve-btn').setAttribute('aria-expanded', curveOpen);
-    drawCurve();
-  });
-  $('curve').closest('details').addEventListener('toggle', drawCurve);
-  for (const id of ['curve-torque', 'curve-power']) {
-    const svg = $(id);
-    const point = e => {
-      if (!curveScale) return;
-      showTip(svg, (e.clientX - svg.getBoundingClientRect().left - PLOT.l) / (curveScale.w - PLOT.l - PLOT.r) * curveScale.sp.maxRpm);
-    };
-    svg.addEventListener('pointermove', point);
-    svg.addEventListener('pointerdown', point);
-    svg.addEventListener('pointerleave', hideTip);
-    svg.addEventListener('blur', hideTip);
-    svg.addEventListener('keydown', e => {
-      const dir = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-      if (!dir) return;
-      e.preventDefault();
-      showTip(svg, (tipRpm || lastCut?.rpm || 0) + dir * (e.shiftKey ? 500 : 50));
-    });
-  }
+  window.addEventListener('resize', () => { draw(); millCurve.draw(); drillCurve.draw(); });
+  $('curve').closest('details').addEventListener('toggle', millCurve.draw);
 
   $('drive').innerHTML = Object.entries(DRIVES).map(([k, d]) => `<option value="${k}">${d.name}</option>`).join('');
   buildMaterials();
@@ -1481,7 +1499,7 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
       $('tab-' + k).setAttribute('aria-selected', k === key);
       $('tab-' + k).tabIndex = k === key ? 0 : -1;
     }
-    draw(); drawCurve();                               // charts need a visible width
+    draw(); millCurve.draw(); drillCurve.draw();                               // charts need a visible width
   }
   const openTab = key => {
     if (location.hash !== '#' + key) history.pushState(null, '', '#' + key);
