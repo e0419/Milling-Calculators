@@ -66,7 +66,7 @@ The maximum chip thickness is always shown. Set **Chip thinning** to **Compensat
 | SMART SM1370-50 6000 RPM CT50, above 1,000 RPM | Gear | Continuous | 22 kW (29.5 hp) | 140.1 N·m (103.3 ft·lbf) |
 | | | 30 minutes | 26 kW (34.9 hp) | 165.6 N·m (122.1 ft·lbf) |
 
-The results show the load against both ratings, with a warning when either is exceeded.
+The results show the load against both ratings, with a warning when either is exceeded. **Show torque curve** draws the selected spindle's torque and power curves with your cut marked on them; point at a curve to read the values at any speed.
 
 - **Takumi:** from 3,000 to about 4,000 RPM torque is reduced and the spindle cannot reach full power. The 4,000 RPM corner is read from the chart.
 - **Hurco VM20i/VM30i:** power falls in a straight line above 9,000 RPM, to about 8.7 kW continuous and 12.5 kW for 1 minute at 12,000 RPM. Those end values are read from the chart.
