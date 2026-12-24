@@ -35,9 +35,10 @@
   .top-inner { max-width: 1100px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 24px; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; }
   .logo { width: 28px; height: 28px; border-radius: 7px; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 800; font-style: italic; font-size: 13px; letter-spacing: -1px; }
-  nav { flex: 1; display: flex; justify-content: center; gap: 22px; }
-  nav a { color: #334155; text-decoration: none; font-weight: 600; font-size: 13px; }
+  nav { flex: 1; display: flex; justify-content: center; gap: 4px; }
+  nav a { color: #334155; text-decoration: none; font-weight: 600; font-size: 13px; padding: 7px 12px; border-radius: 7px; white-space: nowrap; text-align: center; }
   nav a:hover { color: var(--accent); }
+  nav a[aria-selected=true] { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
   .units { display: flex; border: 1px solid var(--line); border-radius: 9px; padding: 3px; background: #f8fafc; }
   .units button { border: 0; background: transparent; font: inherit; font-weight: 600; font-size: 13px; color: #334155; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
   .units button.on { background: var(--accent); color: #fff; }
@@ -52,7 +53,13 @@
   .tag { font-family: var(--mono); font-size: 11px; letter-spacing: 1px; color: #64748b; text-transform: uppercase; }
 
   .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
-  @media (max-width: 820px) { .grid2 { grid-template-columns: minmax(0, 1fr); } nav { display: none; } }
+  @media (max-width: 820px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 700px) {
+    .top-inner { flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+    nav { order: 3; flex: 1 0 100%; }
+    nav a { flex: 1; padding: 8px 6px; }
+    .units button { padding: 6px 9px; }
+  }
 
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
   .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
@@ -152,7 +159,7 @@
 <header class="top">
   <div class="top-inner">
     <a class="brand" href="#top"><span class="logo">///</span>Milling Calculators</a>
-    <nav><a href="#speeds">Speeds &amp; feeds</a><a href="#drilling">Drilling</a><a href="#cusp">Cusp height</a></nav>
+    <nav role="tablist" aria-label="Calculators"><a href="#speeds" id="tab-speeds" role="tab" aria-controls="panel-speeds">Speeds &amp; feeds</a><a href="#drilling" id="tab-drilling" role="tab" aria-controls="panel-drilling">Drilling</a><a href="#cusp" id="tab-cusp" role="tab" aria-controls="panel-cusp">Cusp height</a></nav>
     <div class="units" role="group" aria-label="Units">
       <button id="u-in" class="on" type="button">Inch</button>
       <button id="u-mm" type="button">Metric</button>
@@ -167,7 +174,7 @@
   </div>
 
   <!-- ===================== SPEEDS & FEEDS ===================== -->
-  <section>
+  <section id="panel-speeds" role="tabpanel" aria-labelledby="tab-speeds">
     <div class="sec-head" id="speeds"><h2>Speeds &amp; feeds</h2><span class="tag">RPM · Feed · MRR · Power</span></div>
     <div class="grid2">
       <div class="card">
@@ -343,7 +350,7 @@ Max chip thickness = feed per tooth × radial factor × axial or lead factor</co
   </section>
 
   <!-- ===================== DRILLING ===================== -->
-  <section>
+  <section id="panel-drilling" role="tabpanel" aria-labelledby="tab-drilling">
     <div class="sec-head" id="drilling"><h2>Drilling</h2><span class="tag">RPM · Feed · Torque · Time</span></div>
     <div class="grid2">
       <div class="card">
@@ -386,7 +393,7 @@ Max chip thickness = feed per tooth × radial factor × axial or lead factor</co
           <div class="field" style="grid-column:1/-1"><label for="drill-spindle">Spindle</label>
             <div class="box"><select id="drill-spindle"></select></div></div>
         </div>
-        <p class="note">This is the same machine as in Speeds &amp; feeds, so changing it here changes it there. Drive efficiency, limits for Other and the torque curve are under <b>Spindle limits</b> there.</p>
+        <p class="note">This is the same machine as on the Speeds &amp; feeds tab, so changing it here changes it there. Drive efficiency, limits for Other and the torque curve are on that tab, under <b>Spindle limits</b>.</p>
       </div>
 
       <div class="result">
@@ -444,7 +451,7 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
   </section>
 
   <!-- ===================== CUSP HEIGHT ===================== -->
-  <section>
+  <section id="panel-cusp" role="tabpanel" aria-labelledby="tab-cusp">
     <div class="sec-head" id="cusp"><h2>Cusp height</h2><span class="tag">Finishing pass spacing</span></div>
     <div class="grid2">
       <div class="card">
@@ -1251,6 +1258,7 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
   function draw() {
     const cv = $('plot'), dpr = window.devicePixelRatio || 1;
     const W = cv.clientWidth, H = cv.clientHeight;
+    if (!W) return;                                    // its tab is hidden; drawn when shown
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1463,6 +1471,41 @@ Time      = (full-diameter depth + tip travel) ÷ feed rate</code>
   paintUnits();
   computeCut();
   computeFinish();
+
+  // ---------- tabs ----------
+  // The address keeps the open tab (#drilling), so links, reload and Back work.
+  const TABS = ['speeds', 'drilling', 'cusp'];
+  function showTab(key) {
+    for (const k of TABS) {
+      $('panel-' + k).classList.toggle('hidden', k !== key);
+      $('tab-' + k).setAttribute('aria-selected', k === key);
+      $('tab-' + k).tabIndex = k === key ? 0 : -1;
+    }
+    draw(); drawCurve();                               // charts need a visible width
+  }
+  const openTab = key => {
+    if (location.hash !== '#' + key) history.pushState(null, '', '#' + key);
+    showTab(key);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+  const tabFromAddress = () => TABS.find(k => location.hash === '#' + k) || TABS[0];
+  TABS.forEach((k, i) => {
+    $('tab-' + k).addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;   // let the browser open a new tab or window
+      e.preventDefault(); openTab(k);
+    });
+    $('tab-' + k).addEventListener('keydown', e => {
+      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
+      if (e.key === ' ') { e.preventDefault(); openTab(k); }
+      if (to === undefined) return;
+      e.preventDefault();
+      const next = TABS[(to + TABS.length) % TABS.length];
+      openTab(next); $('tab-' + next).focus();
+    });
+  });
+  document.querySelector('.brand').addEventListener('click', e => { e.preventDefault(); window.scrollTo({ top: 0 }); });
+  window.addEventListener('popstate', () => showTab(tabFromAddress()));
+  showTab(tabFromAddress());
 })();
 </script>
 </body>

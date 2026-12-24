@@ -10,6 +10,8 @@ or
 
 Open `index.html` in any modern browser. Values update as you type. The **Inch / Metric** switch at the top converts the values already entered.
 
+Speeds & feeds, Drilling and Cusp height are separate tabs. Each has its own link, such as https://e0419.github.io/Milling-Calculators/#drilling, and values are kept when you switch.
+
 ## Speeds & feeds
 
 Inputs: cutter profile, cutter diameter, effective teeth, axial depth and radial width of cut, workpiece material, plus either surface speed and chip load, or spindle speed and feed rate. Chip thinning compensation and spindle limits are optional.
